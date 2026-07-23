@@ -9,7 +9,7 @@ documented amount; PSL-style equivalent = decile − 2), **face-shape classifica
 haircut guidance**, and a plain-language **feature report** — every number traceable to the
 exact points you confirmed.
 
-Created by [David Burginson](https://github.com/pickpocketingapickpocketer).
+Created by [Viktor](https://github.com/pickpocketingapickpocketer).
 
 ## Live website
 
