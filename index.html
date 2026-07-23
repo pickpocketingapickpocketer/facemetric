@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Private, transparent facial-proportion analysis that runs entirely in your browser. Your photos never leave your device.">
+<meta name="theme-color" content="#eef1f6">
+<meta name="referrer" content="no-referrer">
+<title>FaceMetric — transparent facial-proportion analysis</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Face<span>Metric</span></div>
+  <nav class="steps" id="stepNav">
+    <span data-step="welcome">1 · Guide</span>
+    <span data-step="upload">2 · Photos</span>
+    <span data-step="mode">3 · Mode</span>
+    <span data-step="front">4 · Front</span>
+    <span data-step="profile">5 · Profile</span>
+    <span data-step="review">6 · Review</span>
+    <span data-step="details">7 · Details</span>
+    <span data-step="results">8 · Results</span>
+  </nav>
+</header>
+
+<main id="app">
+
+  <!-- ============================ 1 · WELCOME ============================ -->
+  <section class="screen" id="scr-welcome">
+    <div class="panel narrow">
+      <h1>Facial-proportion analysis from your own photos</h1>
+      <p class="lead">This tool measures distances, ratios, angles and symmetry between landmark
+      points on a front and a side photograph, compares them against documented reference ranges,
+      and shows you <em>exactly</em> how every score is calculated. Nothing is random and nothing
+      is hidden: every number can be traced back to points you placed and confirmed yourself.</p>
+
+      <div class="callout warn">
+        <strong>Please read before starting.</strong> These are geometric measurements of a 2-D
+        photograph, not a judgement of you as a person. Attractiveness is far more than ratios;
+        expression, grooming, style, movement and personality are invisible to this tool. The
+        “PSL-style” output is an <em>experimental community-style estimate, not a scientifically
+        validated attractiveness score</em>. Reference “ideals” differ across cultures and
+        ancestry groups; treat every range as a convention, not a rule. If comparisons like this
+        affect your mood or self-image negatively, please skip this tool.
+      </div>
+
+      <h2>What you'll need</h2>
+      <ul class="nice">
+        <li><strong>One neutral front-facing photo</strong> (head level, looking straight into the lens).</li>
+        <li><strong>One true 90° side-profile photo</strong> (the far-side eyebrow must not be visible).</li>
+        <li>Optionally: opposite profile, three-quarter views, a smiling photo or a basal (from below) nose view. These can be attached for visual reference but are not measured.</li>
+      </ul>
+
+      <h2>How to take suitable photos</h2>
+      <ul class="nice">
+        <li><strong>Distance:</strong> at least 1–1.5 m from the camera (use the zoom / a helper / a timer). Arm-length selfies distort the nose and midface badly.</li>
+        <li><strong>Lighting:</strong> even, diffuse, from the front. Strong side light hides landmarks in shadow.</li>
+        <li><strong>Head position:</strong> no rotation (both ears equally visible in the front photo), no tilt (eyes level), gaze at the horizon.</li>
+        <li><strong>Expression:</strong> fully relaxed, lips gently closed, no smiling or eyebrow raising.</li>
+        <li><strong>Hair:</strong> pulled back off the forehead, ears and jawline.</li>
+        <li><strong>No filters</strong>, no beauty mode, no edited or compressed screenshots. The sharper and larger the image, the more precise the result.</li>
+      </ul>
+      <p class="dim">Unsuitable images (blur, tilt, distortion, covered landmarks…) are flagged during upload and reduce the confidence score attached to your results. The tool will not present a high-confidence rating from poor photographs.</p>
+
+      <h2>Privacy</h2>
+      <p>Everything runs locally in your browser. Photos are never uploaded to a server by this
+      tool. (If you enable automatic detection, the MediaPipe computer-vision model file is
+      downloaded from a CDN, but your images still never leave your machine.)</p>
+
+      <button class="btn primary big" id="btnStart">Start →</button>
+    </div>
+  </section>
+
+  <!-- ============================ 2 · UPLOAD ============================= -->
+  <section class="screen" id="scr-upload" hidden>
+    <div class="panel">
+      <h1>Upload your photographs</h1>
+      <p class="lead">Upload both photos for the complete analysis, or continue with just one
+      for a partial analysis (front-only skips the profile metrics; profile-only skips front
+      metrics and symmetry, and the overall score renormalizes over what is available). Tick the
+      checklist honestly: it feeds the confidence score, not a grade.</p>
+      <div class="upload-grid">
+        <div class="upload-card" id="card-front">
+          <h2>Front photo <span class="req">required</span></h2>
+          <div class="drop" data-photo="front">
+            <input type="file" accept="image/*" id="file-front" aria-label="Choose a front-facing photo">
+            <div class="drop-hint">Click or drop an image<br><small>neutral expression · head level · facing the camera</small></div>
+            <img id="thumb-front" alt="" hidden>
+          </div>
+          <div class="qreport" id="qreport-front"></div>
+          <div class="checklist" id="check-front"></div>
+        </div>
+        <div class="upload-card" id="card-profile">
+          <h2>Side profile <span class="req">required</span></h2>
+          <div class="drop" data-photo="profile">
+            <input type="file" accept="image/*" id="file-profile" aria-label="Choose a side-profile photo">
+            <div class="drop-hint">Click or drop an image<br><small>true 90° side view · ear visible · hair back</small></div>
+            <img id="thumb-profile" alt="" hidden>
+          </div>
+          <div class="facedir" id="facedirRow" hidden>
+            <span>Nose points toward:</span>
+            <label><input type="radio" name="facedir" value="left" checked> image left</label>
+            <label><input type="radio" name="facedir" value="right"> image right</label>
+          </div>
+          <div class="qreport" id="qreport-profile"></div>
+          <div class="checklist" id="check-profile"></div>
+        </div>
+      </div>
+
+      <details class="optional-uploads">
+        <summary>Optional extra photos (reference only, not measured)</summary>
+        <p class="dim">Opposite profile, three-quarter view, smiling photo, or basal nose view. They are shown alongside your results for your own visual comparison.</p>
+        <input type="file" accept="image/*" multiple id="file-extra" aria-label="Choose optional reference photos">
+        <div class="extra-thumbs" id="extraThumbs"></div>
+      </details>
+
+      <div class="nav-row">
+        <button class="btn" id="btnBackWelcome">← Back</button>
+        <button class="btn primary" id="btnToMode" disabled>Continue →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= 3 · MODE ============================== -->
+  <section class="screen" id="scr-mode" hidden>
+    <div class="panel">
+      <h1>Choose a landmark mode</h1>
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="auto">
+          <h2>Automatic</h2>
+          <p>MediaPipe computer vision detects all points instantly. You can then move, add,
+          delete and confirm every point freely.</p>
+          <p class="dim">Fastest, but detection is never perfectly accurate, and profile
+          detection is rough. Requires internet once, to load the model.</p>
+        </button>
+        <button class="mode-card recommended" data-mode="hybrid">
+          <div class="ribbon">Recommended</div>
+          <h2>Hybrid precision</h2>
+          <p>Points are auto-detected, then the tool zooms into each one and you accept or
+          correct it. Only confirmed points enter the calculation.</p>
+          <p class="dim">Automatic speed with manual precision.</p>
+        </button>
+        <button class="mode-card" data-mode="manual">
+          <h2>Manual</h2>
+          <p>You place every point yourself, guided one landmark at a time with plain-language
+          instructions and diagrams. No anatomy knowledge needed.</p>
+          <p class="dim">Slowest, works fully offline, and teaches you the most.</p>
+        </button>
+      </div>
+      <div class="settings-row">
+        <label>Reference-range sex:
+          <select id="selSex">
+            <option value="neutral">Neutral / mixed</option>
+            <option value="male">Male-typical ranges</option>
+            <option value="female">Female-typical ranges</option>
+          </select>
+        </label>
+        <label>Reference model:
+          <select id="selRefModel">
+            <option value="clinical">Clinical / anthropometric literature</option>
+            <option value="community">Community (Looksmax-style) ideals</option>
+          </select>
+        </label>
+      </div>
+      <div class="nav-row">
+        <button class="btn" id="btnBackUpload">← Back</button>
+      </div>
+      <div class="loading" id="detectLoading" hidden>
+        <div class="spinner"></div>
+        <p id="detectStatus">Loading detection model…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================= 4/5 · LANDMARKS =========================== -->
+  <section class="screen" id="scr-landmark" hidden>
+    <div class="landmark-layout">
+      <aside class="wizard" id="wizardPanel">
+        <div class="wizard-progress" id="wzProgress"></div>
+        <h2 id="wzName"></h2>
+        <div class="wizard-tech" id="wzTech"></div>
+        <div class="wizard-diagram">
+          <svg id="diagFront" viewBox="0 0 100 120">
+            <path class="face" d="M50 6 C 26 6, 13 24, 12.5 46 C 12 58, 14 66, 20.5 75 C 27 84, 38 96, 50 96 C 62 96, 73 84, 79.5 75 C 86 66, 88 58, 87.5 46 C 87 24, 74 6, 50 6 Z"/>
+            <path class="hair" d="M18 34 C 20 14, 36 7, 50 7 C 64 7, 80 14, 82 34 C 76 22, 62 16, 50 16 C 38 16, 24 22, 18 34 Z"/>
+            <ellipse class="feat" cx="35.5" cy="45.6" rx="7.2" ry="3.1"/>
+            <ellipse class="feat" cx="64.5" cy="45.6" rx="7.2" ry="3.1"/>
+            <circle class="feat" cx="35.5" cy="45.6" r="1.4"/>
+            <circle class="feat" cx="64.5" cy="45.6" r="1.4"/>
+            <path class="feat" d="M27 38.5 C 31 35.5, 39 35.5, 42 38"/>
+            <path class="feat" d="M58 38, C 61 35.5, 69 35.5, 73 38.5"/>
+            <path class="feat" d="M50 42 L 50 64 M42.5 67.2 C 45 70, 55 70, 57.5 67.2"/>
+            <path class="feat" d="M37.5 80.1 C 43 77, 47 77.4, 50 78.6 C 53 77.4, 57 77, 62.5 80.1 C 57 84.5, 43 84.5, 37.5 80.1 Z"/>
+            <circle id="diagDotF" class="dot" cx="50" cy="50" r="4"/>
+          </svg>
+          <svg id="diagProfile" viewBox="0 0 100 120" style="display:none">
+            <path class="face" d="M43.5 10 C 33 16, 30 24, 30 34.2 C 30 38, 31.5 39.5, 31.5 40.8 C 31.8 46, 27.5 57, 25 62.4 C 24.5 64.5, 26 66.5, 29.5 66.2 C 32 66.5, 33.5 67, 33.5 67.8 C 33.2 70.5, 32.5 72.5, 33 74.4 C 34 77, 34.8 79.5, 34.5 82.2 C 34.8 84.5, 36 85.5, 36.5 86.6 C 35.8 89, 35.2 91, 35.5 93.6 C 36.5 97.5, 38 99, 40.5 99.6 C 48 101, 54 95, 60.5 86.4 C 64 80, 66 60, 65 50.4 C 64.5 40, 62 20, 43.5 10 Z"/>
+            <path class="hair" d="M43.5 10 C 60 4, 78 10, 82 32 C 84 52, 80 62, 72 72 C 76 56, 76 40, 70 30 C 64 20, 54 13, 43.5 10 Z"/>
+            <path class="feat" d="M62 44 C 64 40.5, 68 40, 69 44 C 68.5 49, 64 50, 62.5 47 Z"/>
+            <path class="feat" d="M39.5 46.2 L 46.5 46.2 M 40.5 44.5 C 42.5 43.5, 45 43.7, 46.5 45.8"/>
+            <path class="feat" d="M33 74.4 C 35.5 73.5, 36.5 74, 37.5 74.8 M 34.5 82.2 C 36.5 81.5, 37.5 81, 38.5 80.5"/>
+            <circle id="diagDotP" class="dot" cx="40" cy="50" r="4"/>
+          </svg>
+        </div>
+        <p class="wizard-instruction" id="wzInstruction"></p>
+        <p class="wizard-detail" id="wzDetail"></p>
+        <details class="wizard-extra"><summary>Common mistakes</summary><p id="wzMistakes"></p></details>
+        <details class="wizard-extra"><summary>Used in these measurements</summary><div id="wzUsedBy" class="chips"></div></details>
+        <div class="wizard-buttons">
+          <button class="btn" id="wzBack">← Previous</button>
+          <button class="btn" id="wzSkip" hidden>Skip (optional)</button>
+          <button class="btn" id="wzClear">Reset point</button>
+          <button class="btn primary" id="wzAccept" disabled>Accept ✓</button>
+        </div>
+        <div class="wizard-list-toggle">
+          <button class="btn small" id="wzListBtn">All points…</button>
+        </div>
+        <div class="point-list" id="pointList" hidden></div>
+        <div class="wizard-done" id="wzDone" hidden>
+          <p><strong>All required points placed.</strong></p>
+          <button class="btn primary" id="wzContinue">Continue →</button>
+        </div>
+      </aside>
+
+      <div class="editor-area">
+        <div class="toolbar">
+          <span class="tb-title" id="editorTitle">Front photo</span>
+          <button class="tbtn" id="tbZoomIn" title="Zoom in">+</button>
+          <button class="tbtn" id="tbZoomOut" title="Zoom out">−</button>
+          <button class="tbtn" id="tbFit" title="Fit image">⤢</button>
+          <span class="tb-sep"></span>
+          <button class="tbtn" id="tbUndo" title="Undo (Ctrl+Z)">↶</button>
+          <button class="tbtn" id="tbRedo" title="Redo (Ctrl+Shift+Z)">↷</button>
+          <span class="tb-sep"></span>
+          <button class="tbtn toggle on" id="tbLines" title="Toggle connecting lines">lines</button>
+          <button class="tbtn toggle on" id="tbPoints" title="Toggle points">points</button>
+          <button class="tbtn toggle" id="tbLabels" title="Toggle labels">labels</button>
+          <span class="tb-sep"></span>
+          <select id="tbRegion" title="Reset a region">
+            <option value="">Reset region…</option>
+          </select>
+          <button class="tbtn danger" id="tbResetAll" title="Reset all points">reset all</button>
+          <span class="tb-flex"></span>
+          <span class="tb-hint">drag point = move · drag empty = pan · wheel = zoom · arrows = nudge (Shift = 0.2px) · Del = remove optional</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="editorCanvas" aria-label="Interactive facial landmark editor. Tap or click to place a point, drag a point to move it, or drag empty space to pan."></canvas>
+          <canvas id="magCanvas" width="180" height="180" aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 6 · REVIEW ============================= -->
+  <section class="screen" id="scr-review" hidden>
+    <div class="panel">
+      <h1>Review your landmark map</h1>
+      <p class="lead">Check both maps carefully. The reference lines below preview the core
+      measurements. Nothing is calculated until you confirm.</p>
+      <div class="review-grid">
+        <div>
+          <h2>Front <button class="btn small" id="btnEditFront">edit points</button></h2>
+          <canvas class="review-canvas" id="reviewFront" aria-label="Front-photo landmark review"></canvas>
+        </div>
+        <div>
+          <h2>Profile <button class="btn small" id="btnEditProfile">edit points</button></h2>
+          <canvas class="review-canvas" id="reviewProfile" aria-label="Profile-photo landmark review"></canvas>
+        </div>
+      </div>
+      <div id="reviewWarnings"></div>
+      <div class="nav-row">
+        <button class="btn" id="btnReviewBack">← Back to points</button>
+        <button class="btn primary big" id="btnConfirmCalc">Confirm landmarks and calculate analysis</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 7 · DETAILS ============================ -->
+  <section class="screen" id="scr-details" hidden>
+    <div class="panel" id="detailsRoot"></div>
+  </section>
+
+  <!-- ============================ 8 · RESULTS ============================ -->
+  <section class="screen" id="scr-results" hidden>
+    <div class="panel wide" id="resultsRoot"></div>
+  </section>
+</main>
+
+<footer class="foot">FaceMetric · deterministic 2-D photogrammetry · all processing in your browser · not medical advice, not a validated attractiveness test</footer>
+
+<script src="js/geometry.js"></script>
+<script src="js/landmarks.js"></script>
+<script src="js/references.js"></script>
+<script src="js/measure.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/insights.js"></script>
+<script src="js/quality.js"></script>
+<script src="js/detect.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
