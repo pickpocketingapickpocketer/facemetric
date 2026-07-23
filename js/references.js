@@ -328,32 +328,31 @@
   const PSL_EXPONENT = 2.5;
   const PSL_MIN = 1, PSL_SPAN = 7, PSL_MAX = 8;
 
-  /* ------------------------- DECILE (1–10) RATING -------------------------
-   * Community-style two-part rating: measured geometry sets a BASE score on
-   * the familiar 1–10 ("decile") scale, then the soft factors the geometry
-   * cannot see (hair, skin, coloring, eye-area detail) adjust it. Community
-   * threads consistently treat those soft factors as tier-movers — e.g. prime
-   * Alain Delon polls ~6.5 PSL largely on coloring/hair/harmony halo, well
-   * above what raw landmark ratios alone would suggest.
-   * Base mapping: piecewise-linear over composite anchors (transparent, no
-   * magic exponent). A typical all-in-range face (composite ≈75) maps to ≈5.2
-   * — the community "mid normie". PSL equivalent = decile − 2 (the standard
-   * conversion: 10/10 ↔ 8 PSL).
+  /* --------------------------- UNIFIED RATING -----------------------------
+   * There is no official PSL formula. Forum guides consistently place the
+   * population middle around 4–4.5/8 and reserve 6+ for rare faces, but they
+   * disagree on converting PSL to a casual 1–10 scale. FaceMetric therefore
+   * calculates ONE PSL result from the documented geometry curve above, adds
+   * a tightly bounded soft-factor adjustment, and derives the optional 1–10
+   * equivalent proportionally (PSL × 1.25). This keeps both displays on the
+   * same curve: 4 PSL = 5/10, 6 PSL = 7.5/10, 8 PSL = 10/10.
    */
-  const DECILE = {
-    anchors: [[0, 1.0], [40, 2.5], [55, 3.5], [65, 4.3], [75, 5.2], [82, 6.0], [88, 6.9], [94, 8.0], [100, 9.2]],
-    maxAdjust: 2.0,            // soft factors can move the base by at most ±2.0
+  const RATING = {
+    maxPslAdjust: 1.0,         // all soft factors together can move PSL by at most ±1.0
+    pslToTen: 1.25,
     tiers: [
-      { min: 9,   label: 'High-tier Chad',  note: 'top of the community scale — vanishingly rare' },
-      { min: 8,   label: 'Chad (low-tier)', note: 'community “chad” territory' },
-      { min: 7,   label: 'Chadlite',        note: 'clearly above-average, model-adjacent tier' },
-      { min: 6,   label: 'High-tier normie',note: 'noticeably above the median (“Brad”)' },
-      { min: 5,   label: 'Mid-tier normie', note: 'around the population median — most people land here' },
-      { min: 4,   label: 'Low-tier normie', note: 'slightly below the median' },
-      { min: 3,   label: 'Below average',   note: 'measurably below the median' },
-      { min: 0,   label: 'Far below average', note: 'remember: this reflects photos + self-grades, nothing more' }
+      { min: 7,   label: 'Elite / model tier', note: 'near the practical ceiling; community raters award this very rarely' },
+      { min: 6,   label: 'Chad / highly attractive', note: 'rare, strongly above-average facial aesthetics' },
+      { min: 5,   label: 'Chadlite / attractive', note: 'clearly above the population middle' },
+      { min: 4.5, label: 'High-tier normie', note: 'above average without entering the rare top tiers' },
+      { min: 3.5, label: 'Mid-tier normie', note: 'the broad population-middle band used by most community guides' },
+      { min: 3,   label: 'Low-tier normie', note: 'somewhat below the population middle' },
+      { min: 2,   label: 'Below average', note: 'multiple measurable deviations from the selected references' },
+      { min: 0,   label: 'Far below average', note: 'verify photo quality and landmark placement before trusting an extreme result' }
     ]
   };
+  // Backwards-compatible name for older exports and integrations.
+  const DECILE = RATING;
 
   /* Soft factors — the non-geometric traits community rating culture weights
    * heavily (coloring/contrast guides, softmaxxing threads). Self-graded on
@@ -470,13 +469,16 @@
     { label: 'González-Ulloa M. — zero-meridian chin projection convention', kind: 'clinical' },
     { label: 'Goode R. — nasal projection ratio (0.55–0.60)', kind: 'clinical' },
     { label: 'Looksmax.org — “Ideal facial ratios and proportions”, “Harmony calculator”, “Complete Guide to PSL ratings” threads (community ranges: canthal tilt 4–8.5°, ESR 0.44–0.48, fWHR 1.9–2.06, bigonial 85.5–92% of bizygomatic; classic PSL 1–8 scale with the median near 4 and 6+ rare)', kind: 'community', url: 'https://looksmax.org/threads/ideal-facial-ratios-and-proportions.57266/' },
-    { label: 'Looksmax.org — decile (1–10) tier conventions and PSL↔decile conversion (decile ≈ PSL + 2; tiers: normie 4–6, chadlite 7, chad 8+)', kind: 'community', url: 'https://looksmax.org/threads/explaining-the-psl-rating-system.356506/' },
+    { label: 'Looksmax.org — “Complete Guide to PSL Ratings” (3.5–4.5 population-middle band; 5+ increasingly above average)', kind: 'community', url: 'https://looksmax.org/threads/forevershitskin-justmewbrahs-complete-guide-to-psl-ratings-looksmax-org-edition.957580/' },
+    { label: 'Looksmax.org — PSL↔1–10 conversion discussion (documents competing ×1.25 and −2 conventions; FaceMetric uses the proportional mapping so both displays stay consistent)', kind: 'community', url: 'https://looksmax.org/threads/explaining-the-psl-rating-system.356506/' },
+    { label: 'Komori et al. — controlled face-rating study: averageness and symmetry had positive but modest effects on attractiveness ratings', kind: 'clinical', url: 'https://pubmed.ncbi.nlm.nih.gov/19394585/' },
+    { label: 'Moreno Uribe et al. — objective 3-D facial shape and asymmetry measures versus human attractiveness ratings (313 adults)', kind: 'clinical', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5630144/' },
     { label: 'Looksmax.org — coloring & contrast guides (“Coloring Guide (Revamped)”, “The Coloring Bible”, “Complete Guide to Facial Contrast”): hair darkest, skin brightest, undertone quality; basis of the soft-factor bands', kind: 'community', url: 'https://looksmax.org/threads/coloring-guide-understanding-ideal-coloring-ways-to-improve-coloring-revamped.753433/' },
     { label: 'Barbering face-shape conventions (Man of Many, FashionBeans, salon guides): length/width + jaw/forehead ratios → oval, oblong, round, square, heart, diamond, triangle; haircut balancing rules', kind: 'mixed', url: 'https://manofmany.com/style/hairstyles-grooming/choose-hairstyle-face-shape' },
     { label: 'Qoves Studio — facial convexity angle measurement description', kind: 'mixed', url: 'https://www.qoves.com/insights/measurements/facial-convexity-angle' }
   ];
 
-  const API = { METRICS, CATEGORIES, HARMONY, PSL_MODELS, PSL_EXPONENT, PSL_MIN, PSL_SPAN, PSL_MAX, DECILE, SOFT_FACTORS, FACE_SHAPES, FACE_SHAPE_SCALES, SOURCES };
+  const API = { METRICS, CATEGORIES, HARMONY, PSL_MODELS, PSL_EXPONENT, PSL_MIN, PSL_SPAN, PSL_MAX, RATING, DECILE, SOFT_FACTORS, FACE_SHAPES, FACE_SHAPE_SCALES, SOURCES };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.FM_REFS = API;
 })(typeof window !== 'undefined' ? window : globalThis);

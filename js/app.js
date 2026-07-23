@@ -666,7 +666,7 @@
 
   /* ------------------------------- details --------------------------------
    * Soft-factor grading: the traits landmark geometry cannot see. Grades feed
-   * the decile rating; everything left on "Typical" changes nothing. */
+   * the unified PSL rating; everything left on "Typical" changes nothing. */
   function renderDetails() {
     const host = $('detailsRoot');
     if (!S.softFactors) {
@@ -678,7 +678,7 @@
       '<p class="lead">Landmark geometry can’t see hair, skin, coloring or eye-area detail — yet ' +
       'community ratings treat exactly these as tier-movers. Grade them honestly below (photos in ' +
       'good light help). Leaving everything on <b>Typical</b> is neutral and changes nothing; each ' +
-      'grade shifts the final 1–10 rating by a documented, bounded amount.</p>';
+      'grade shifts the final PSL rating by a documented, tightly bounded amount.</p>';
     for (const fid in REFS.SOFT_FACTORS) {
       const def = REFS.SOFT_FACTORS[fid];
       html += '<div class="soft-card" data-factor="' + fid + '">' +
@@ -698,9 +698,9 @@
 
     function updatePreview() {
       const psl = S.lastResults.analysis.psl[S.pslModel];
-      const dec = psl ? INSIGHTS.scoreDecile(psl.composite, S.softFactors) : null;
+      const dec = psl ? INSIGHTS.scoreRating(psl.composite, S.softFactors) : null;
       $('softPreview').innerHTML = dec
-        ? 'Soft-factor adjustment: <b>' + (dec.softAdjust >= 0 ? '+' : '') + dec.softAdjust.toFixed(2) + '</b> on the 1–10 scale (geometry base ' + dec.base + ' → final ' + dec.decile.toFixed(1) + ')'
+        ? 'Soft-factor adjustment: <b>' + (dec.softAdjustPsl >= 0 ? '+' : '') + dec.softAdjustPsl.toFixed(2) + ' PSL</b> (geometry base ' + dec.geometryPsl.toFixed(2) + ' → final ' + dec.psl.toFixed(1) + '/8)'
         : '';
     }
     host.querySelectorAll('.soft-card').forEach((card) => {
@@ -743,9 +743,9 @@
     const R = S.lastResults, A = R.analysis, H = A.harmony;
     const prev = S.prevResults ? S.prevResults.analysis : null;
     const psl = A.psl[S.pslModel];
-    const dec = psl ? INSIGHTS.scoreDecile(psl.composite, S.softFactors || {}) : null;
+    const dec = psl ? INSIGHTS.scoreRating(psl.composite, S.softFactors || {}) : null;
     const prevPsl = prev && prev.psl[S.pslModel];
-    const prevDec = prevPsl ? INSIGHTS.scoreDecile(prevPsl.composite, S.softFactors || {}) : null;
+    const prevDec = prevPsl ? INSIGHTS.scoreRating(prevPsl.composite, S.softFactors || {}) : null;
     const shape = INSIGHTS.classifyFaceShape(R.bundle.front && R.bundle.front.faceShape);
     const conf = A.confidence;
     const lowConf = conf.score < 60;
@@ -818,12 +818,12 @@
       '<div class="hero-wrap">' +
       (dec ?
         '<div class="rating-card">' +
-          '<div class="rating-label">Experimental rating</div>' +
-          '<div class="rating-num">' + dec.decile.toFixed(1) + '<span>/10</span></div>' +
+          '<div class="rating-label">Experimental PSL rating</div>' +
+          '<div class="rating-num">' + dec.psl.toFixed(1) + '<span>/8</span></div>' +
           '<div class="rating-tier">' + dec.tier + '</div>' +
           '<div class="rating-note">' + dec.tierNote + '</div>' +
-          '<div class="rating-psl">PSL-style equivalent <b>' + dec.psl.toFixed(1) + '</b> / 8</div>' +
-          (prevDec ? fmtDelta(dec.decile, prevDec.decile, 1) : '') +
+          '<div class="rating-psl">Same score on a 1–10 scale: <b>' + dec.ten.toFixed(1) + '</b> / 10</div>' +
+          (prevDec ? fmtDelta(dec.psl, prevDec.psl, 1) : '') +
         '</div>' : '') +
       '<div class="hero">' +
         stat(H.overall, 'Overall harmony', prev && prev.harmony.overall) +
@@ -835,15 +835,15 @@
       '<p class="dim">' + H.formulaText + '</p>' +
 
       (dec ?
-      '<div class="res-section"><h2>How the 1–10 rating is built</h2>' +
+      '<div class="res-section"><h2>How the PSL rating is built</h2>' +
       '<p class="disc">' + dec.disclaimer + '</p>' +
       '<table class="mtable"><tr><th>Component</th><th>Input</th><th>Effect</th></tr>' +
-      '<tr><td>Measured geometry (composite ' + dec.composite + '/100, ' + (psl ? psl.label : '') + ')</td><td>—</td><td>base <b>' + dec.base + '</b></td></tr>' +
+      '<tr><td>Measured geometry (composite ' + dec.composite + '/100, ' + (psl ? psl.label : '') + ')</td><td>—</td><td>base <b>' + dec.geometryPsl.toFixed(2) + ' PSL</b></td></tr>' +
       dec.parts.map((p) => {
         const opt = REFS.SOFT_FACTORS[p.id].options.find((o) => o.grade === p.grade);
-        return '<tr><td>' + p.label + '</td><td>' + (opt ? opt.label : p.grade) + '</td><td>' + (p.delta >= 0 ? '+' : '') + p.delta.toFixed(2) + '</td></tr>';
+        return '<tr><td>' + p.label + '</td><td>' + (opt ? opt.label : p.grade) + '</td><td>' + (p.delta >= 0 ? '+' : '') + p.delta.toFixed(2) + ' PSL</td></tr>';
       }).join('') +
-      '<tr><td><b>Final</b></td><td>soft adjustment ' + (dec.softAdjust >= 0 ? '+' : '') + dec.softAdjust + '</td><td><b>' + dec.decile.toFixed(1) + ' / 10</b> (PSL-style ' + dec.psl.toFixed(1) + ' / 8)</td></tr></table>' +
+      '<tr><td><b>Final</b></td><td>soft adjustment ' + (dec.softAdjustPsl >= 0 ? '+' : '') + dec.softAdjustPsl + ' PSL</td><td><b>' + dec.psl.toFixed(1) + ' / 8</b> (' + dec.ten.toFixed(1) + ' / 10 equivalent)</td></tr></table>' +
       '<div class="formula">' + dec.formulaText + '</div>' +
       '<button class="btn small" id="btnEditSoft">Adjust soft-factor grades</button>' +
       '</div>' : '') +
@@ -900,12 +900,12 @@
         ? '<p>Score <b class="' + scoreClass(A.symmetry.score) + '">' + A.symmetry.score + '</b> · RMS asymmetry ' + (A.symmetry.rms * 100).toFixed(2) + '% of IPD</p><div class="formula">' + A.symmetry.formulaText + '</div><table class="mtable"><tr><th>Largest components</th><th>Asymmetry</th></tr>' + symRows + '</table>'
         : '<p class="dim">Not available (insufficient paired points).</p>') + '</div>' +
 
-      '<div class="res-section"><h2>Experimental PSL-style rating</h2><div class="psl-panel">' +
+      '<div class="res-section"><h2>Geometry model breakdown</h2><div class="psl-panel">' +
         '<p class="disc">' + (psl ? psl.disclaimer : '') + '</p>' +
-        (psl ? '<p><b style="font-size:1.5rem;color:var(--warnc)">' + psl.psl + ' / 8</b> · ' + pslTier(psl.psl) + '</p>' +
+        (psl ? '<p><b style="font-size:1.5rem;color:var(--warnc)">' + dec.geometryPsl.toFixed(2) + ' / 8 geometry base</b> · ' + pslTier(dec.geometryPsl) + '</p>' +
         '<p>' + psl.describe + '</p><div class="formula">' + psl.formulaText + '</div>' +
         '<table class="mtable"><tr><th>Component</th><th>Score</th><th>Weight</th><th>Weighted</th></tr>' + pslParts + '</table>' : '<p class="dim">Not computable.</p>') +
-        '<p class="dim">The 1–8 scale follows the classic PSL convention (median ≈ 4, 6+ rare, 8 = theoretical ceiling). No single “official” PSL formula exists; these are documented model choices you can switch between. Also note what this tool cannot see: skin, hair, coloring, eye-area detail, expression and photogenicity — the things that separate adjacent tiers in real community ratings. A measurement-only estimate compresses everyone toward the middle of the scale by design.</p>' +
+        '<p class="dim">This is the geometry contribution to the single final PSL score shown above, not a second rating. The scale follows the recurring community convention (population middle ≈ 4–4.5, 6+ rare, 8 = theoretical ceiling). No official PSL formula exists. Skin, hair, coloring and eye-area detail are added only through the bounded soft-factor adjustment; expression and photogenicity remain outside the score.</p>' +
       '</div></div>' +
 
       '<div class="res-section"><h2>Confidence &amp; limitations</h2><ul class="mini-list">' +
@@ -946,7 +946,7 @@
   function exportJson() {
     const R = S.lastResults;
     const payload = {
-      app: 'FaceMetric', version: 2, exported: new Date().toISOString(),
+      app: 'FaceMetric', version: 3, exported: new Date().toISOString(),
       settings: { mode: S.mode, sex: S.sex, refModel: S.refModel, pslModel: S.pslModel, faceDir: S.faceDir },
       softFactors: S.softFactors,
       photos: {
@@ -960,7 +960,8 @@
         harmony: R.analysis.harmony, categories: R.analysis.categories,
         metricScores: R.analysis.metricScores, psl: R.analysis.psl, confidence: R.analysis.confidence,
         refModel: R.analysis.refModel, sex: R.analysis.sex,
-        decile: (R.analysis.psl[S.pslModel]) ? INSIGHTS.scoreDecile(R.analysis.psl[S.pslModel].composite, S.softFactors || {}) : null,
+        rating: (R.analysis.psl[S.pslModel]) ? INSIGHTS.scoreRating(R.analysis.psl[S.pslModel].composite, S.softFactors || {}) : null,
+        decile: (R.analysis.psl[S.pslModel]) ? INSIGHTS.scoreRating(R.analysis.psl[S.pslModel].composite, S.softFactors || {}) : null,
         faceShape: INSIGHTS.classifyFaceShape(R.bundle.front && R.bundle.front.faceShape)
       } : null
     };
@@ -975,7 +976,7 @@
   function downloadReport() {
     const A = S.lastResults.analysis, H = A.harmony;
     const psl = A.psl[S.pslModel];
-    const dec = psl ? INSIGHTS.scoreDecile(psl.composite, S.softFactors || {}) : null;
+    const dec = psl ? INSIGHTS.scoreRating(psl.composite, S.softFactors || {}) : null;
     const shape = INSIGHTS.classifyFaceShape(S.lastResults.bundle.front && S.lastResults.bundle.front.faceShape);
     const ms = A.metricScores;
     const rows = Object.keys(REFS.METRICS).map((id) => {
@@ -990,8 +991,8 @@
       '<li>Overall harmony: <b>' + H.overall + '</b>/100</li>' +
       '<li>Front harmony: ' + (H.front != null ? H.front : '—') + ' · Profile harmony: ' + (H.profile != null ? H.profile : '—') + ' · Symmetry: ' + (H.symmetry != null ? H.symmetry : '—') + '</li>' +
       '<li>Analysis confidence: ' + A.confidence.score + '/100</li>' +
-      (dec ? '<li>Experimental rating: <b>' + dec.decile.toFixed(1) + '</b>/10 (' + dec.tier + '; PSL-style ' + dec.psl.toFixed(1) + '/8) — geometry base ' + dec.base + ' + soft factors ' + (dec.softAdjust >= 0 ? '+' : '') + dec.softAdjust + ' — <i>' + dec.disclaimer + '</i></li>' : '') +
-      (psl ? '<li>Geometry-only PSL-style estimate (' + psl.label + '): <b>' + psl.psl + '</b>/8 — <i>' + psl.disclaimer + '</i></li>' : '') +
+      (dec ? '<li>Experimental PSL rating: <b>' + dec.psl.toFixed(1) + '</b>/8 (' + dec.tier + '; ' + dec.ten.toFixed(1) + '/10 equivalent) — geometry base ' + dec.geometryPsl.toFixed(2) + ' + soft factors ' + (dec.softAdjustPsl >= 0 ? '+' : '') + dec.softAdjustPsl + ' PSL — <i>' + dec.disclaimer + '</i></li>' : '') +
+      (psl ? '<li>Geometry model (' + psl.label + '): composite <b>' + psl.composite + '</b>/100, producing the ' + dec.geometryPsl.toFixed(2) + '/8 base used above.</li>' : '') +
       (shape.available ? '<li>Face shape: <b>' + shape.def.label + '</b> (' + shape.primary.pct + '% match; runner-up ' + shape.secondaryDef.label + ' ' + shape.secondary.pct + '%) — suggested cuts: ' + shape.def.haircuts.slice(0, 3).join('; ') + '</li>' : '') +
       '</ul><h2>Category scores</h2><ul>' +
       Object.values(A.categories).filter((c) => c.score != null).map((c) => '<li>' + c.label + ': ' + c.score + '</li>').join('') +

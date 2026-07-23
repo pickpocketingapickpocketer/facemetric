@@ -3,9 +3,10 @@
 A fully client-side facial-proportion analysis tool. Upload a front and a true side-profile
 photo, place (or auto-detect and correct) anatomical landmark points, confirm them, and get
 transparent, deterministic scores: overall/front/profile harmony, symmetry, nine category
-scores, an experimental **1–10 decile rating** (measured geometry sets a base, self-graded
-soft factors — hair, skin, coloring/contrast, eye-area extras — shift it by a bounded,
-documented amount; PSL-style equivalent = decile − 2), **face-shape classification with
+scores, an experimental **PSL 1–8 rating** (measured geometry sets a strict base, self-graded
+soft factors — hair, skin, coloring/contrast, eye-area extras — shift it by at most one
+PSL point total, and the optional 1–10 equivalent is derived from the same score),
+**face-shape classification with
 haircut guidance**, and a plain-language **feature report** — every number traceable to the
 exact points you confirmed.
 
@@ -51,7 +52,7 @@ cd ~/Desktop/facemetric && python3 -m http.server 8080
    missing-point and plausibility warnings. Nothing is calculated until you confirm.
 7. **Details** — grade the four soft factors geometry can't see (coloring & contrast,
    hair, skin quality, eye-area extras) on labelled bands; "Typical" everywhere is neutral.
-8. **Results** — rating card (decile + tier + PSL-style equivalent) with a full build-up
+8. **Results** — one PSL rating card (plus a proportional 1–10 equivalent) with a full build-up
    table, face shape + haircut guidance, feature report, category scores; every metric row
    expands into the full calculation (raw distances → formula → reference range → deviation
    → score → confidence). Edit points or soft grades afterwards and recalculate; changed
@@ -66,7 +67,7 @@ cd ~/Desktop/facemetric && python3 -m http.server 8080
 | `js/geometry.js` | Pure 2-D geometry (distances, angles, similarity fit, roll correction) |
 | `js/measure.js` | Deterministic measurement engine (front, profile, symmetry) |
 | `js/scoring.js` | Score curve, categories, harmony blends, PSL mapping, confidence |
-| `js/insights.js` | Decile 1–10 rating (geometry base + soft factors), face-shape classifier, feature readouts |
+| `js/insights.js` | Unified PSL rating (geometry base + bounded soft factors + proportional 1–10 equivalent), face-shape classifier, feature readouts |
 | `js/quality.js` | Image-quality statistics + shooting checklists |
 | `js/detect.js` | MediaPipe Face Landmarker integration (auto seeds) |
 | `js/editor.js` | Precision canvas point editor |
@@ -85,7 +86,10 @@ NODE_PATH=... node test/e2e.js   # full browser workflow via Playwright (see fil
 
 - The PSL-style output is labeled what it is: *an experimental community-style estimate,
   not a scientifically validated attractiveness score*. There is no single official PSL
-  formula; the three selectable models document their weights in full.
+  formula; the three selectable models document their weights in full. Forum sources also
+  disagree on converting PSL to 1–10, so FaceMetric calculates one PSL result and derives
+  its secondary 1–10 display proportionally (`PSL × 1.25`) instead of maintaining a second
+  rating curve.
 - Clinical ranges cite their conventions (Farkas, Ricketts, Powell & Humphreys,
   Legan & Burstone / Arnett, González-Ulloa, Goode); community ranges cite Looksmax
   guide threads. The two disagree in places (e.g. jaw width) — that disagreement is

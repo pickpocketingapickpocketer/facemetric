@@ -1,9 +1,10 @@
 /* FaceMetric — insights engine (Node-testable).
  * Three jobs on top of the raw scoring:
- *   1. Decile 1–10 rating: geometry composite → base score via documented
- *      piecewise-linear anchors, then self-graded soft factors (hair, skin,
- *      coloring, eye-area extras) shift it by up to ±DECILE.maxAdjust.
- *      PSL equivalent = decile − 2 (standard community conversion).
+ *   1. Unified rating: geometry composite → PSL 1–8 via the documented strict
+ *      curve, then self-graded soft factors (hair, skin, coloring, eye-area
+ *      extras) shift it by at most ±1 PSL. The optional 1–10 display is derived
+ *      from that same result (PSL × 1.25), so the app never shows two competing
+ *      PSL values for one face.
  *   2. Face-shape classification from front width/length ratios against
  *      prototype shapes, with haircut guidance per shape.
  *   3. Plain-language feature readouts derived from the measured values.
@@ -17,46 +18,57 @@
   function round(v, dp) { const f = Math.pow(10, dp == null ? 1 : dp); return Math.round(v * f) / f; }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
-  /* ------------------------------ decile ------------------------------ */
+  /* --------------------------- unified rating -------------------------- */
+  function geometryPslFromComposite(composite) {
+    const c = clamp(composite, 0, 100);
+    return clamp(REFS.PSL_MIN + REFS.PSL_SPAN * Math.pow(c / 100, REFS.PSL_EXPONENT), REFS.PSL_MIN, REFS.PSL_MAX);
+  }
+
+  /* Backwards-compatible helper: returns the 1–10 equivalent of the same PSL
+   * curve instead of maintaining a second, contradictory anchor curve. */
   function baseFromComposite(composite) {
-    const A = REFS.DECILE.anchors;
-    if (composite <= A[0][0]) return A[0][1];
-    for (let i = 1; i < A.length; i++) {
-      if (composite <= A[i][0]) {
-        const [x0, y0] = A[i - 1], [x1, y1] = A[i];
-        return y0 + (y1 - y0) * (composite - x0) / (x1 - x0);
-      }
-    }
-    return A[A.length - 1][1];
+    return geometryPslFromComposite(composite) * REFS.RATING.pslToTen;
   }
 
   /* softGrades: {factorId: grade 0..10}; missing factor = 5 (typical). */
-  function scoreDecile(composite, softGrades) {
+  function scoreRating(composite, softGrades) {
     if (composite == null) return null;
     softGrades = softGrades || {};
-    const base = baseFromComposite(composite);
+    const geometryPsl = geometryPslFromComposite(composite);
     const parts = [];
-    let adj = 0;
+    let pslAdjust = 0;
     for (const fid in REFS.SOFT_FACTORS) {
       const def = REFS.SOFT_FACTORS[fid];
-      const g = softGrades[fid] == null ? 5 : softGrades[fid];
-      const delta = REFS.DECILE.maxAdjust * def.weight * (g - 5) / 4;
-      adj += delta;
+      const g = clamp(softGrades[fid] == null ? 5 : softGrades[fid], 1, 9);
+      const delta = REFS.RATING.maxPslAdjust * def.weight * (g - 5) / 4;
+      pslAdjust += delta;
       parts.push({ id: fid, label: def.label, grade: g, weight: def.weight, delta: round(delta, 2) });
     }
-    const decile = round(clamp(base + adj, 1, 10), 1);
-    const psl = round(clamp(decile - 2, 1, 8), 1);
-    const tier = REFS.DECILE.tiers.find(function (t) { return decile >= t.min; });
+    const psl = round(clamp(geometryPsl + pslAdjust, REFS.PSL_MIN, REFS.PSL_MAX), 1);
+    const ten = round(clamp(psl * REFS.RATING.pslToTen, 1, 10), 1);
+    const tier = REFS.RATING.tiers.find(function (t) { return psl >= t.min; });
     return {
-      composite: round(composite), base: round(base, 2), softAdjust: round(adj, 2),
-      decile: decile, psl: psl, tier: tier.label, tierNote: tier.note, parts: parts,
-      formulaText: 'base = piecewise-linear(composite ' + round(composite) + ') = ' + round(base, 2) +
-        ' ; soft adjustment = Σ(±' + REFS.DECILE.maxAdjust + ' × weight × (grade − 5)/4) = ' + (adj >= 0 ? '+' : '') + round(adj, 2) +
-        ' ; decile = clamp(base + adjustment, 1, 10) = ' + decile +
-        ' ; PSL equivalent = decile − 2 = ' + psl,
-      disclaimer: 'Experimental community-style estimate combining measured geometry with self-graded soft factors. Not a scientifically validated attractiveness score.'
+      composite: round(composite),
+      geometryPsl: round(geometryPsl, 2),
+      softAdjustPsl: round(pslAdjust, 2),
+      psl: psl,
+      ten: ten,
+      // Legacy field names retained so older exported-analysis readers do not break.
+      base: round(geometryPsl * REFS.RATING.pslToTen, 2),
+      softAdjust: round(pslAdjust * REFS.RATING.pslToTen, 2),
+      decile: ten,
+      tier: tier.label, tierNote: tier.note, parts: parts,
+      formulaText: 'geometry PSL = ' + REFS.PSL_MIN + ' + ' + REFS.PSL_SPAN +
+        ' × (composite ' + round(composite) + '/100)^' + REFS.PSL_EXPONENT + ' = ' + round(geometryPsl, 2) +
+        ' ; soft adjustment = Σ(±' + REFS.RATING.maxPslAdjust + ' PSL × weight × (grade − 5)/4) = ' +
+        (pslAdjust >= 0 ? '+' : '') + round(pslAdjust, 2) +
+        ' ; final PSL = clamp(geometry PSL + adjustment, 1, 8) = ' + psl +
+        ' ; 1–10 equivalent = PSL × ' + REFS.RATING.pslToTen + ' = ' + ten,
+      disclaimer: 'Experimental community-style estimate. It uses documented measurements and a strict, transparent calibration, but no scientifically validated PSL formula or universal attractiveness score exists.'
     };
   }
+  // Backwards-compatible API name.
+  const scoreDecile = scoreRating;
 
   /* ---------------------------- face shape ---------------------------- */
   /* ratios: {lw, jc, fc} — fc may be null (temple points optional). */
@@ -155,7 +167,7 @@
     return out;
   }
 
-  const API = { scoreDecile: scoreDecile, baseFromComposite: baseFromComposite, classifyFaceShape: classifyFaceShape, featureReadouts: featureReadouts };
+  const API = { scoreRating: scoreRating, scoreDecile: scoreDecile, geometryPslFromComposite: geometryPslFromComposite, baseFromComposite: baseFromComposite, classifyFaceShape: classifyFaceShape, featureReadouts: featureReadouts };
   if (isNode) module.exports = API;
   else root.FM_INSIGHTS = API;
 })(typeof window !== 'undefined' ? window : globalThis);
