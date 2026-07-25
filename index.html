@@ -4,23 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Private, transparent facial-proportion analysis that runs entirely in your browser. Your photos never leave your device.">
-<meta name="theme-color" content="#eef1f6">
+<meta name="theme-color" content="#f7f8f7">
 <meta name="referrer" content="no-referrer">
 <title>FaceMetric — transparent facial-proportion analysis</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="icon" href="assets/facemetric-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css?v=analysis4">
+<link rel="stylesheet" href="css/flow.css?v=flow1">
+<link rel="stylesheet" href="css/landing.css?v=visual3">
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="topbar">
   <div class="brand">Face<span>Metric</span></div>
-  <nav class="steps" id="stepNav">
-    <span data-step="welcome">1 · Guide</span>
-    <span data-step="upload">2 · Photos</span>
-    <span data-step="mode">3 · Mode</span>
-    <span data-step="front">4 · Front</span>
-    <span data-step="profile">5 · Profile</span>
-    <span data-step="review">6 · Review</span>
-    <span data-step="details">7 · Details</span>
-    <span data-step="results">8 · Results</span>
+  <!-- Four phases, not eight numbered screens. The sub-steps inside each phase
+       (choosing a mode, front then profile, grading soft factors) are steps the
+       user is walked through, not destinations they need to navigate between. -->
+  <nav class="steps" id="stepNav" aria-label="Progress">
+    <span data-phase="photos">Photos</span>
+    <span data-phase="points">Points</span>
+    <span data-phase="check">Check</span>
+    <span data-phase="result">Result</span>
   </nav>
 </header>
 
@@ -28,88 +34,269 @@
 
   <!-- ============================ 1 · WELCOME ============================ -->
   <section class="screen" id="scr-welcome">
-    <div class="panel narrow">
-      <h1>Facial-proportion analysis from your own photos</h1>
-      <p class="lead">This tool measures distances, ratios, angles and symmetry between landmark
-      points on a front and a side photograph, compares them against documented reference ranges,
-      and shows you <em>exactly</em> how every score is calculated. Nothing is random and nothing
-      is hidden: every number can be traced back to points you placed and confirmed yourself.</p>
+    <div class="lp">
+      <header class="lp-nav">
+        <a class="lp-brand" href="#lp-top" aria-label="Facemetric home">
+          <span class="lp-brand-mark"><img src="assets/facemetric-mark.svg" alt=""></span>
+          <span>facemetric</span>
+        </a>
+        <nav aria-label="Landing navigation">
+          <a href="#lp-method">Method</a>
+          <a href="#lp-perspective">Perspective</a>
+          <a href="#lp-privacy">Privacy</a>
+          <a class="lp-nav-cta" href="#lp-start">Start analysis <span aria-hidden="true">↗</span></a>
+        </nav>
+      </header>
 
-      <div class="callout warn">
-        <strong>Please read before starting.</strong> These are geometric measurements of a 2-D
-        photograph, not a judgement of you as a person. Attractiveness is far more than ratios;
-        expression, grooming, style, movement and personality are invisible to this tool. The
-        “PSL-style” output is an <em>experimental community-style estimate, not a scientifically
-        validated attractiveness score</em>. Reference “ideals” differ across cultures and
-        ancestry groups; treat every range as a convention, not a rule. If comparisons like this
-        affect your mood or self-image negatively, please skip this tool.
-      </div>
+      <section class="lp-hero-shell" id="lp-top">
+        <div class="lp-stage" data-frame="0">
+          <div class="lp-hero-copy">
+            <p class="lp-kicker"><span></span> Two angles. One structural read.</p>
+            <h1>See your face <em>in proportion.</em></h1>
+            <p class="lp-deck">A clear, visual breakdown of facial balance from the front and side—built to explain relationships, not reduce you to a score.</p>
+            <div class="lp-actions">
+              <a class="lp-button" href="#lp-start">Analyze your face <span aria-hidden="true">↗</span></a>
+              <a class="lp-text-link" href="#lp-method">See how it works <span aria-hidden="true">↓</span></a>
+            </div>
+            <p class="lp-local-note"><span aria-hidden="true">●</span> Your photos stay on this device.</p>
+          </div>
 
-      <h2>What you'll need</h2>
-      <ul class="nice">
-        <li><strong>One neutral front-facing photo</strong> (head level, looking straight into the lens).</li>
-        <li><strong>One true 90° side-profile photo</strong> (the far-side eyebrow must not be visible).</li>
-        <li>Optionally: opposite profile, three-quarter views, a smiling photo or a basal (from below) nose view. These can be attached for visual reference but are not measured.</li>
-      </ul>
+          <div class="lp-face-stage" aria-label="Synthetic mosaic head shown in four fixed viewing angles">
+            <div class="lp-scan-halo"></div>
+            <div class="lp-head-sequence">
+              <img class="is-active" data-head-frame="0" src="assets/landing/mosaic-90.png" alt="Synthetic dot mosaic head in right-facing profile" fetchpriority="high">
+              <img data-head-frame="1" src="assets/landing/mosaic-60.png" alt="Synthetic dot mosaic head at a sixty-degree angle">
+              <img data-head-frame="2" src="assets/landing/mosaic-30.png" alt="Synthetic dot mosaic head at a thirty-degree angle">
+              <img data-head-frame="3" src="assets/landing/mosaic-00.png" alt="Synthetic dot mosaic head facing forward">
+            </div>
+            <span class="lp-orientation">PROFILE</span>
+            <div class="lp-scan-axis" aria-hidden="true"></div>
+            <div class="lp-turn">
+              <span>Scroll to turn</span>
+              <span class="rail"><b></b></span>
+              <strong id="lpAngle">90°</strong>
+            </div>
+          </div>
+          <p class="lp-index" aria-hidden="true">FM—01 / FACIAL GEOMETRY</p>
+        </div>
+        <div class="lp-flow" aria-hidden="true">
+          <div class="lp-frame-step"><span>01 / PROFILE</span></div>
+          <div class="lp-frame-step"><span>02 / THREE-QUARTER</span></div>
+          <div class="lp-frame-step"><span>03 / NEAR-FRONT</span></div>
+          <div class="lp-frame-step"><span>04 / FRONTAL</span></div>
+        </div>
+      </section>
 
-      <h2>How to take suitable photos</h2>
-      <ul class="nice">
-        <li><strong>Distance:</strong> at least 1–1.5 m from the camera (use the zoom / a helper / a timer). Arm-length selfies distort the nose and midface badly.</li>
-        <li><strong>Lighting:</strong> even, diffuse, from the front. Strong side light hides landmarks in shadow.</li>
-        <li><strong>Head position:</strong> no rotation (both ears equally visible in the front photo), no tilt (eyes level), gaze at the horizon.</li>
-        <li><strong>Expression:</strong> fully relaxed, lips gently closed, no smiling or eyebrow raising.</li>
-        <li><strong>Hair:</strong> pulled back off the forehead, ears and jawline.</li>
-        <li><strong>No filters</strong>, no beauty mode, no edited or compressed screenshots. The sharper and larger the image, the more precise the result.</li>
-      </ul>
-      <p class="dim">Unsuitable images (blur, tilt, distortion, covered landmarks…) are flagged during upload and reduce the confidence score attached to your results. The tool will not present a high-confidence rating from poor photographs.</p>
+      <section class="lp-manifesto" id="lp-perspective" data-reveal>
+        <p>Your features do not exist in isolation. Facemetric reads the <em>relationships between them</em>—so the result stays specific, useful, and human.</p>
+      </section>
 
-      <h2>Privacy</h2>
-      <p>Everything runs locally in your browser. Photos are never uploaded to a server by this
-      tool. (If you enable automatic detection, the MediaPipe computer-vision model file is
-      downloaded from a CDN, but your images still never leave your machine.)</p>
+      <section class="lp-perspective" data-reveal>
+        <div class="lp-section-heading">
+          <p>Perspective before precision</p>
+          <h2>A ruler can describe a face. It cannot decide its value.</h2>
+        </div>
+        <div class="lp-thesis-list">
+          <article>
+            <span>01</span>
+            <h3>Familiarity shapes beauty</h3>
+            <p>Visual systems build a moving prototype from the faces they encounter. Averages feel fluent to process, but that average is local, cultural, and always changing.</p>
+            <small>Galton 1878 · Langlois &amp; Roggman 1990</small>
+          </article>
+          <article>
+            <span>02</span>
+            <h3>Symmetry is a signal, not a law</h3>
+            <p>Large asymmetries can read as disruption. Below that threshold, perfect mirrored faces often feel manufactured. Natural variation is part of a real face.</p>
+            <small>Rhodes 2006</small>
+          </article>
+          <article>
+            <span>03</span>
+            <h3>Geometry is only one layer</h3>
+            <p>Expression, skin, grooming, movement, style, and personality sit outside a measurement model. A ratio can explain structure; it cannot reproduce a room.</p>
+            <small>Fink &amp; Matts 2008</small>
+          </article>
+        </div>
+      </section>
 
-      <button class="btn primary big" id="btnStart">Start →</button>
+      <section class="lp-method" id="lp-method" data-reveal>
+        <div class="lp-section-heading">
+          <p>How the read works</p>
+          <h2>From two photos to a clearer point of view.</h2>
+        </div>
+        <div class="lp-step-list">
+          <article>
+            <span>01</span>
+            <h3>Add two clear photos</h3>
+            <p>A neutral front view and a true side profile give the tool the geometry it needs. One photo can still produce a partial analysis.</p>
+          </article>
+          <article>
+            <span>02</span>
+            <h3>Confirm every landmark</h3>
+            <p>You place and approve the structural points yourself. Nothing important is hidden behind a black-box result.</p>
+          </article>
+          <article>
+            <span>03</span>
+            <h3>Read the relationships</h3>
+            <p>Trace every distance, ratio, angle, and symmetry observation back to the points you approved.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="lp-result-story" data-reveal>
+        <div class="lp-result-copy">
+          <p class="lp-eyebrow">One read, not a beauty verdict</p>
+          <h2>Context makes every metric more useful.</h2>
+          <p>Facemetric compares each measurement with the structure around it. The result is a grounded view of what is balanced, what is distinctive, and how every conclusion was reached.</p>
+          <a class="lp-text-link light" href="#lp-start">Start a private analysis <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="lp-readout" aria-label="Example measurement readout">
+          <div class="lp-readout-head"><span>STRUCTURE READ</span><span>EXAMPLE / 0027</span></div>
+          <div class="lp-metric">
+            <div><p>Profile balance</p><span>Strong harmony</span></div><strong>86</strong>
+            <i><b style="width:86%"></b></i>
+          </div>
+          <div class="lp-metric">
+            <div><p>Facial thirds</p><span>Near-even thirds</span></div><strong>92</strong>
+            <i><b style="width:92%"></b></i>
+          </div>
+          <div class="lp-metric">
+            <div><p>Jaw projection</p><span>Balanced projection</span></div><strong>79</strong>
+            <i><b style="width:79%"></b></i>
+          </div>
+          <p class="lp-readout-note">Example only. Real results vary with camera distance, angle, and landmark visibility.</p>
+        </div>
+      </section>
+
+      <section class="lp-start" id="lp-start" data-reveal>
+        <div class="lp-start-heading">
+          <p>Ready when you are.</p>
+          <h2>Bring your face into focus.</h2>
+          <p>Eight guided steps. You can go back and correct any point at any time.</p>
+        </div>
+        <div class="lp-start-card">
+          <div class="lp-start-icon" aria-hidden="true">↑</div>
+          <div>
+            <strong>Front photo + side profile</strong>
+            <span>Neutral expression · even light · camera 1–1.5 m away</span>
+          </div>
+          <button class="btn-go" id="btnStart">Start measuring <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="lp-start-notes" id="lp-privacy">
+          <p><strong>Private by design.</strong> Processing happens locally in your browser. Your photos are not uploaded by this tool.</p>
+          <p><strong>Use with perspective.</strong> This is educational 2-D photogrammetry—not medical advice, a diagnosis, or a measure of personal worth.</p>
+        </div>
+      </section>
+
+      <footer class="lp-footer">
+        <a class="lp-brand lp-footer-brand" href="#lp-top">
+          <span class="lp-brand-mark"><img src="assets/facemetric-mark.svg" alt=""></span>
+          <span>facemetric</span>
+        </a>
+        <p>Transparent facial-proportion analysis, built for clarity.</p>
+        <div><a href="#lp-method">Method</a><a href="#lp-privacy">Privacy</a></div>
+        <small>Created by <a href="https://github.com/pickpocketingapickpocketer" rel="author">Viktor</a></small>
+      </footer>
+
     </div>
   </section>
 
   <!-- ============================ 2 · UPLOAD ============================= -->
   <section class="screen" id="scr-upload" hidden>
     <div class="panel">
-      <h1>Upload your photographs</h1>
-      <p class="lead">Upload both photos for the complete analysis, or continue with just one
-      for a partial analysis (front-only skips the profile metrics; profile-only skips front
-      metrics and symmetry, and the overall score renormalizes over what is available). Tick the
-      checklist honestly: it feeds the confidence score, not a grade.</p>
-      <div class="upload-grid">
-        <div class="upload-card" id="card-front">
-          <h2>Front photo <span class="req">required</span></h2>
-          <div class="drop" data-photo="front">
-            <input type="file" accept="image/*" id="file-front" aria-label="Choose a front-facing photo">
-            <div class="drop-hint">Click or drop an image<br><small>neutral expression · head level · facing the camera</small></div>
-            <img id="thumb-front" alt="" hidden>
+      <div class="step-head">
+        <span class="step-of">Step 1 of 4 · Photos</span>
+        <h1>Add a front photo and a side profile</h1>
+        <p class="step-why">These two angles are what everything else is built from: the front
+        view carries widths, spacing and symmetry, the side view carries projection and angles.
+        One photo on its own still works, it just measures less.</p>
+      </div>
+
+      <div class="intake">
+        <div class="shot" id="card-front">
+          <div class="shot-head">
+            <h2>Front photo</h2>
+            <span class="shot-note">widths, spacing, symmetry</span>
           </div>
-          <div class="qreport" id="qreport-front"></div>
-          <div class="checklist" id="check-front"></div>
+          <div class="shot-body">
+            <div class="shot-guide">
+              <figure class="yes">
+                <svg viewBox="0 0 40 48" aria-hidden="true">
+                  <ellipse cx="20" cy="22" rx="11" ry="14" fill="oklch(0.88 0.05 195)" stroke="oklch(0.55 0.09 198)"/>
+                  <circle cx="16" cy="20" r="1.5" fill="oklch(0.42 0.09 198)"/><circle cx="24" cy="20" r="1.5" fill="oklch(0.42 0.09 198)"/>
+                  <path d="M16 29 q4 3 8 0" stroke="oklch(0.42 0.09 198)" fill="none" stroke-width="1.2"/>
+                  <path d="M20 6 v32" stroke="oklch(0.48 0.14 154)" stroke-width="1" stroke-dasharray="2 2"/>
+                </svg>
+                <figcaption>Square on</figcaption>
+              </figure>
+              <figure class="no">
+                <svg viewBox="0 0 40 48" aria-hidden="true">
+                  <ellipse cx="22" cy="22" rx="9" ry="14" fill="oklch(0.92 0.01 200)" stroke="oklch(0.72 0.02 202)"/>
+                  <circle cx="19" cy="20" r="1.4" fill="oklch(0.6 0.02 200)"/><circle cx="26" cy="20" r="1.4" fill="oklch(0.6 0.02 200)"/>
+                  <path d="M20 6 v32" stroke="oklch(0.72 0.02 202)" stroke-width="1" stroke-dasharray="2 2"/>
+                </svg>
+                <figcaption>Turned</figcaption>
+              </figure>
+              <p class="shot-guide-text">Face the lens dead on, eyes level, neutral mouth. A turned
+              head narrows one side of the face and the tool has no way to undo that.</p>
+            </div>
+            <div class="drop" data-photo="front">
+              <input type="file" accept="image/*" id="file-front" aria-label="Choose a front-facing photo">
+              <div class="drop-hint">Click, or drop an image here<br><small>phone camera is fine · even light · hair off the forehead</small></div>
+              <canvas id="thumb-front" hidden></canvas>
+            </div>
+            <div class="qreport" id="qreport-front"></div>
+            <div class="framing" id="framing-front" hidden></div>
+            <div class="checklist" id="check-front"></div>
+          </div>
         </div>
-        <div class="upload-card" id="card-profile">
-          <h2>Side profile <span class="req">required</span></h2>
-          <div class="drop" data-photo="profile">
-            <input type="file" accept="image/*" id="file-profile" aria-label="Choose a side-profile photo">
-            <div class="drop-hint">Click or drop an image<br><small>true 90° side view · ear visible · hair back</small></div>
-            <img id="thumb-profile" alt="" hidden>
+
+        <div class="shot" id="card-profile">
+          <div class="shot-head">
+            <h2>Side profile</h2>
+            <span class="shot-note">projection, jaw and nose angles</span>
           </div>
-          <div class="facedir" id="facedirRow" hidden>
-            <span>Nose points toward:</span>
-            <label><input type="radio" name="facedir" value="left" checked> image left</label>
-            <label><input type="radio" name="facedir" value="right"> image right</label>
+          <div class="shot-body">
+            <div class="shot-guide">
+              <figure class="yes">
+                <svg viewBox="0 0 40 48" aria-hidden="true">
+                  <path d="M27 8 q-11 2 -11 13 l-4 7 4 1 v4 q0 6 7 8 l6 1 V8 Z" fill="oklch(0.88 0.05 195)" stroke="oklch(0.55 0.09 198)"/>
+                  <circle cx="19" cy="20" r="1.3" fill="oklch(0.42 0.09 198)"/>
+                  <path d="M8 22 H32" stroke="oklch(0.48 0.14 154)" stroke-width="1" stroke-dasharray="2 2"/>
+                </svg>
+                <figcaption>True 90°</figcaption>
+              </figure>
+              <figure class="no">
+                <svg viewBox="0 0 40 48" aria-hidden="true">
+                  <g transform="rotate(18 20 24)">
+                    <path d="M27 8 q-11 2 -11 13 l-4 7 4 1 v4 q0 6 7 8 l6 1 V8 Z" fill="oklch(0.92 0.01 200)" stroke="oklch(0.72 0.02 202)"/>
+                    <circle cx="19" cy="20" r="1.3" fill="oklch(0.6 0.02 200)"/>
+                  </g>
+                  <path d="M8 22 H32" stroke="oklch(0.72 0.02 202)" stroke-width="1" stroke-dasharray="2 2"/>
+                </svg>
+                <figcaption>Chin down</figcaption>
+              </figure>
+              <p class="shot-guide-text">A true side view with the ear visible. If your chin was
+              up or down, that one is fixable: the app rotates it back level for you.</p>
+            </div>
+            <div class="drop" data-photo="profile">
+              <input type="file" accept="image/*" id="file-profile" aria-label="Choose a side-profile photo">
+              <div class="drop-hint">Click, or drop an image here<br><small>ear visible · hair back · look straight ahead</small></div>
+              <canvas id="thumb-profile" hidden></canvas>
+            </div>
+            <div class="facedir" id="facedirRow" hidden>
+              <span>Nose points toward:</span>
+              <label><input type="radio" name="facedir" value="left" checked> image left</label>
+              <label><input type="radio" name="facedir" value="right"> image right</label>
+            </div>
+            <div class="qreport" id="qreport-profile"></div>
+            <div class="framing" id="framing-profile" hidden></div>
+            <div class="checklist" id="check-profile"></div>
           </div>
-          <div class="qreport" id="qreport-profile"></div>
-          <div class="checklist" id="check-profile"></div>
         </div>
       </div>
 
       <details class="optional-uploads">
-        <summary>Optional extra photos (reference only, not measured)</summary>
+        <summary>Optional extra photos (kept for reference, never measured)</summary>
         <p class="dim">Opposite profile, three-quarter view, smiling photo, or basal nose view. They are shown alongside your results for your own visual comparison.</p>
         <input type="file" accept="image/*" multiple id="file-extra" aria-label="Choose optional reference photos">
         <div class="extra-thumbs" id="extraThumbs"></div>
@@ -125,7 +312,13 @@
   <!-- ============================= 3 · MODE ============================== -->
   <section class="screen" id="scr-mode" hidden>
     <div class="panel">
-      <h1>Choose a landmark mode</h1>
+      <div class="step-head">
+        <span class="step-of">Step 1 of 4 · Photos</span>
+        <h1>How should the points be placed?</h1>
+        <p class="step-why">Everything is measured from about 50 points on your face. You can let
+        the computer find them, place them yourself, or do both. Whichever you pick, nothing is
+        measured until you have approved the points.</p>
+      </div>
       <div class="mode-grid">
         <button class="mode-card" data-mode="auto">
           <h2>Automatic</h2>
@@ -156,11 +349,14 @@
             <option value="female">Female-typical ranges</option>
           </select>
         </label>
-        <label>Reference model:
+        <label>Compare measurements against:
           <select id="selRefModel">
             <option value="clinical">Clinical / anthropometric literature</option>
             <option value="community">Community (Looksmax-style) ideals</option>
           </select>
+          <small class="dim">Changes the measurement table only. The PSL rating is always scored
+          against the community ideals, because clinical bands describe normal anatomy rather
+          than attractiveness.</small>
         </label>
       </div>
       <div class="nav-row">
@@ -177,7 +373,11 @@
   <section class="screen" id="scr-landmark" hidden>
     <div class="landmark-layout">
       <aside class="wizard" id="wizardPanel">
-        <div class="wizard-progress" id="wzProgress"></div>
+        <div class="wz-top">
+          <div class="wz-track" id="wzTrack" aria-hidden="true"></div>
+          <div class="wizard-progress" id="wzProgress"></div>
+        </div>
+        <div class="wz-task">
         <h2 id="wzName"></h2>
         <div class="wizard-tech" id="wzTech"></div>
         <div class="wizard-diagram">
@@ -205,48 +405,79 @@
         </div>
         <p class="wizard-instruction" id="wzInstruction"></p>
         <p class="wizard-detail" id="wzDetail"></p>
-        <details class="wizard-extra"><summary>Common mistakes</summary><p id="wzMistakes"></p></details>
-        <details class="wizard-extra"><summary>Used in these measurements</summary><div id="wzUsedBy" class="chips"></div></details>
+        <details class="wizard-extra"><summary>What people usually get wrong here</summary><p id="wzMistakes"></p></details>
+        <details class="wizard-extra"><summary>What this point is used to measure</summary><div id="wzUsedBy" class="chips"></div></details>
+        </div>
         <div class="wizard-buttons">
           <button class="btn" id="wzBack">← Previous</button>
           <button class="btn" id="wzSkip" hidden>Skip (optional)</button>
           <button class="btn" id="wzClear">Reset point</button>
           <button class="btn primary" id="wzAccept" disabled>Accept ✓</button>
         </div>
-        <div class="wizard-list-toggle">
-          <button class="btn small" id="wzListBtn">All points…</button>
-        </div>
-        <div class="point-list" id="pointList" hidden></div>
-        <div class="wizard-done" id="wzDone" hidden>
-          <p><strong>All required points placed.</strong></p>
-          <button class="btn primary" id="wzContinue">Continue →</button>
+        <div class="wizard-foot">
+          <div class="wizard-list-toggle">
+            <button class="btn small" id="wzListBtn">Jump to any point…</button>
+          </div>
+          <div class="point-list" id="pointList" hidden></div>
+          <div class="wizard-done" id="wzDone" hidden>
+            <p><strong>All required points placed.</strong></p>
+            <button class="btn primary" id="wzContinue">Continue →</button>
+          </div>
         </div>
       </aside>
 
       <div class="editor-area">
         <div class="toolbar">
           <span class="tb-title" id="editorTitle">Front photo</span>
-          <button class="tbtn" id="tbZoomIn" title="Zoom in">+</button>
-          <button class="tbtn" id="tbZoomOut" title="Zoom out">−</button>
-          <button class="tbtn" id="tbFit" title="Fit image">⤢</button>
-          <span class="tb-sep"></span>
-          <button class="tbtn" id="tbUndo" title="Undo (Ctrl+Z)">↶</button>
-          <button class="tbtn" id="tbRedo" title="Redo (Ctrl+Shift+Z)">↷</button>
-          <span class="tb-sep"></span>
-          <button class="tbtn toggle on" id="tbLines" title="Toggle connecting lines">lines</button>
-          <button class="tbtn toggle on" id="tbPoints" title="Toggle points">points</button>
-          <button class="tbtn toggle" id="tbLabels" title="Toggle labels">labels</button>
-          <span class="tb-sep"></span>
-          <select id="tbRegion" title="Reset a region">
-            <option value="">Reset region…</option>
-          </select>
-          <button class="tbtn danger" id="tbResetAll" title="Reset all points">reset all</button>
-          <span class="tb-flex"></span>
-          <span class="tb-hint">drag point = move · drag empty = pan · wheel = zoom · arrows = nudge (Shift = 0.2px) · Del = remove optional</span>
+          <span class="tb-group">
+            <span class="tb-label">view</span>
+            <button class="tbtn" id="tbZoomIn" title="Zoom in">+</button>
+            <button class="tbtn" id="tbZoomOut" title="Zoom out">−</button>
+            <button class="tbtn" id="tbFit" title="Fit the whole photo in the window">fit</button>
+          </span>
+          <span class="tb-group">
+            <span class="tb-label">edit</span>
+            <button class="tbtn" id="tbUndo" title="Undo (Ctrl+Z)">↶</button>
+            <button class="tbtn" id="tbRedo" title="Redo (Ctrl+Shift+Z)">↷</button>
+          </span>
+          <span class="tb-group">
+            <span class="tb-label">show</span>
+            <button class="tbtn toggle on" id="tbLines" title="Show the lines that connect related points">lines</button>
+            <button class="tbtn toggle on" id="tbPoints" title="Show every placed point">points</button>
+            <button class="tbtn toggle" id="tbLabels" title="Show the name of every point">labels</button>
+          </span>
+          <span class="tb-group">
+            <span class="tb-label">start over</span>
+            <select id="tbRegion" title="Put one group of points back where they started">
+              <option value="">a group…</option>
+            </select>
+            <button class="tbtn danger" id="tbResetAll" title="Put every point on this photo back where it started">all</button>
+          </span>
+          <details class="tb-help">
+            <summary>Controls</summary>
+            <div class="tb-help-body">
+              <dl>
+                <dt>Click the photo</dt><dd>places the point being asked for</dd>
+                <dt>Drag a point</dt><dd>moves it</dd>
+                <dt>Drag the background</dt><dd>pans around</dd>
+                <dt>Scroll wheel</dt><dd>zooms in and out</dd>
+                <dt><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>nudge the selected point by one pixel</dd>
+                <dt><kbd>Shift</kbd> + arrows</dt><dd>nudge by a fifth of a pixel, for fine work</dd>
+                <dt><kbd>Enter</kbd></dt><dd>accept the current point and move to the next</dd>
+                <dt><kbd>Delete</kbd></dt><dd>remove a point, if it is an optional one</dd>
+                <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>undo</dd>
+              </dl>
+            </div>
+          </details>
         </div>
         <div class="canvas-wrap">
           <canvas id="editorCanvas" aria-label="Interactive facial landmark editor. Tap or click to place a point, drag a point to move it, or drag empty space to pan."></canvas>
           <canvas id="magCanvas" width="180" height="180" aria-hidden="true"></canvas>
+          <div class="canvas-coach" id="canvasCoach" hidden>
+            <span><b>Click the photo</b> where the point belongs. The magnifier in the corner
+            shows exactly which pixel you are on, and you can drag any point afterwards.</span>
+            <button class="btn small" id="coachDismiss">Got it</button>
+          </div>
         </div>
       </div>
     </div>
@@ -255,9 +486,13 @@
   <!-- ============================ 6 · REVIEW ============================= -->
   <section class="screen" id="scr-review" hidden>
     <div class="panel">
-      <h1>Review your landmark map</h1>
-      <p class="lead">Check both maps carefully. The reference lines below preview the core
-      measurements. Nothing is calculated until you confirm.</p>
+      <div class="step-head">
+        <span class="step-of">Step 3 of 4 · Check</span>
+        <h1>Does this look right?</h1>
+        <p class="step-why">This is the last stop before anything is calculated. The guide lines
+        preview the main measurements, and anything below that looks suspicious is listed so you
+        can go back and fix it rather than discovering it in the result.</p>
+      </div>
       <div class="review-grid">
         <div>
           <h2>Front <button class="btn small" id="btnEditFront">edit points</button></h2>
@@ -293,11 +528,16 @@
 <script src="js/landmarks.js"></script>
 <script src="js/references.js"></script>
 <script src="js/measure.js"></script>
+<script src="js/plausibility.js"></script>
 <script src="js/scoring.js"></script>
+<script src="js/calibration.js"></script>
+<script src="js/rating.js"></script>
 <script src="js/insights.js"></script>
 <script src="js/quality.js"></script>
 <script src="js/detect.js"></script>
+<script src="js/normalize.js"></script>
 <script src="js/editor.js"></script>
-<script src="js/app.js"></script>
+<script src="js/landing.js?v=visual3"></script>
+<script src="js/app.js?v=analysis4"></script>
 </body>
 </html>

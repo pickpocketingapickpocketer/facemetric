@@ -103,7 +103,7 @@
         return { ok: false, reason: 'No face detected in the image. You can still place all points manually.' };
       }
       const mesh = res.faceLandmarks[0];
-      const w = imgEl.naturalWidth, h = imgEl.naturalHeight;
+      const w = imgEl.naturalWidth || imgEl.width, h = imgEl.naturalHeight || imgEl.height;
       if (photoType === 'front') {
         return { ok: true, points: mapFront(mesh, w, h, defs), note: 'Automatic detection is never perfectly accurate — review every point.' };
       }

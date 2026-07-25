@@ -348,10 +348,15 @@
       return { value: r1(a), trace: ['Forehead line (brow ridge→hairline) vs vertical = ' + r1(a) + '°', fhSource === 'frankfort' ? 'Vertical defined perpendicular to the Frankfort line.' : 'Frankfort line unavailable (no under-eye point) — image vertical assumed; low confidence.'], approx: true };
     }, { confPenalty: fhPenalty });
 
-    res.noseProjection = metric('noseProjection', ['p_nasion', 'p_subnasale', 'p_pronasale'], raw, P, function () {
-      const d = G.distToLine(P.p_pronasale, P.p_nasion, P.p_subnasale);
-      const len = G.dist(P.p_nasion, P.p_pronasale);
-      return { value: r2(d / len), trace: ['Tip distance from nasion→subnasale line: ' + r1(d) + 'px', 'Nasal length (nasion→tip): ' + r1(len) + 'px', 'Projection ratio = ' + r2(d / len)], approx: true };
+    res.nasofacial = metric('nasofacial', ['p_glabella', 'p_pogonion', 'p_nasion', 'p_pronasale'], raw, P, function () {
+      const a = G.lineAngle(P.p_glabella, P.p_pogonion, P.p_nasion, P.p_pronasale);
+      return {
+        value: r1(a),
+        trace: ['Facial plane: brow ridge → chin front',
+          'Nasal dorsum: nose root → tip',
+          'Angle between the two lines = ' + r1(a) + '°',
+          'Normal range is 30–40°; below reads as a flat/under-projected nose, above as a prominent one.']
+      };
     });
 
     res.chinProjection = metric('chinProjection', ['p_nasion', 'p_pogonion', 'p_subnasale', 'p_menton'], raw, P, function () {

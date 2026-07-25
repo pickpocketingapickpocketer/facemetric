@@ -54,7 +54,13 @@
 
   PointEditor.prototype = {
     setImage: function (img) {
-      this.img = img; this.imgW = img.naturalWidth; this.imgH = img.naturalHeight;
+      // Accepts an <img> or a <canvas>: once a photo has been straightened and
+      // cropped, the working image is a canvas, which has width/height but no
+      // naturalWidth. Reading only naturalWidth left the scale undefined and
+      // the photo drawn at a junk size in the corner of the editor.
+      this.img = img;
+      this.imgW = img.naturalWidth || img.width;
+      this.imgH = img.naturalHeight || img.height;
       this.fit();
     },
     resize: function () {

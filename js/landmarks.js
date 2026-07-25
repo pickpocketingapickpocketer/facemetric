@@ -269,7 +269,7 @@
       instruction: 'Click the most forward point of the forehead/brow ridge, just above the nose root.',
       detail: 'On the profile outline: the most projected point between the eyebrows.',
       mistakes: 'Clicking the eyebrow hair rather than the skin outline; clicking too high on the forehead.',
-      usedBy: ['convexity', 'nasofrontal', 'foreheadSlope', 'pThirds']
+      usedBy: ['convexity', 'nasofrontal', 'nasofacial', 'foreheadSlope', 'pThirds']
     },
     {
       id: 'p_nasion', name: 'Nose root dip (profile)', tech: 'Nasion (profile)', required: true, mp: null,
@@ -277,7 +277,7 @@
       instruction: 'Click the deepest dip of the profile outline where the nose meets the forehead.',
       detail: 'The most recessed point of the curve between brow ridge and nose bridge, roughly level with the eyes.',
       mistakes: 'Clicking too low on the bony bridge — find the deepest point of the dip.',
-      usedBy: ['nasofrontal', 'nasomental', 'noseProjection', 'chinProjection']
+      usedBy: ['nasofrontal', 'nasomental', 'nasofacial', 'chinProjection']
     },
     {
       id: 'p_pronasale', name: 'Nose tip', tech: 'Pronasale', required: true, mp: null,
@@ -285,7 +285,7 @@
       instruction: 'Click the most forward point of your nose tip.',
       detail: 'The most projected point of the nose on the profile outline.',
       mistakes: 'Clicking the top of the tip instead of the most forward point.',
-      usedBy: ['nasofrontal', 'nasomental', 'eline', 'noseProjection', 'nasolabial']
+      usedBy: ['nasofrontal', 'nasomental', 'eline', 'nasofacial', 'nasolabial']
     },
     {
       id: 'p_columella', name: 'Under-nose strip', tech: 'Columella point', required: false, mp: null,
@@ -301,7 +301,7 @@
       instruction: 'Click the point where the base of the nose meets the upper lip on the profile outline.',
       detail: 'The inflection point where the underside of the nose turns into the upper-lip skin.',
       mistakes: 'Clicking on the lip itself or under the nostril shadow.',
-      usedBy: ['convexity', 'nasolabial', 'pThirds', 'noseProjection']
+      usedBy: ['convexity', 'nasolabial', 'pThirds']
     },
     {
       id: 'p_ls', name: 'Upper lip (profile)', tech: 'Labiale superius (profile)', required: true, mp: null,
@@ -333,7 +333,7 @@
       instruction: 'Click the most forward point of your chin on the profile outline.',
       detail: 'The most projected point of the chin, not the lowest point.',
       mistakes: 'Clicking the bottom of the chin (that is the next point) instead of the most forward point.',
-      usedBy: ['convexity', 'nasomental', 'eline', 'mentolabial', 'chinProjection']
+      usedBy: ['convexity', 'nasomental', 'nasofacial', 'eline', 'mentolabial', 'chinProjection']
     },
     {
       id: 'p_menton', name: 'Chin bottom (profile)', tech: 'Menton (profile)', required: true, mp: null,

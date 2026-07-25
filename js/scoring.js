@@ -4,14 +4,12 @@
  * Every number is deterministic and carries a full calculation trace.
  *
  * Metric score curve (documented in the UI):
- *   c  = centre of the selected reference range, hw = half-width
- *   d  = |value − c| / hw           (deviation in range-half-widths)
- *   d ≤ 1  →  score = 100 − 15·d²        (edge of range = 85)
- *   d > 1  →  score = max(0, 85 − 28·(d−1))
- * The out-of-range slope is deliberately gradual: reference ranges are
- * conventions, not cliffs, and a hard zero would let one metric dominate a
- * whole weighted category.
- * For 'deviation'-type metrics (0 is perfect): d = value / tolerance.
+ *   the reference range is the IDEAL band; inside it scores 100
+ *   d = (distance outside the band) / (population SD) × asymmetry weight
+ *   score = 100 × exp(−½·(d/2)²)     — 1 SD out ≈ 88, 2 SD ≈ 61, 3 SD ≈ 33
+ * Measuring in population SDs is what makes metrics comparable: two metrics
+ * both "0.05 outside the band" are not equally unusual unless their spreads
+ * happen to match. The final ranking against other faces happens in rating.js.
  */
 (function (root) {
   'use strict';
@@ -25,24 +23,62 @@
     return m[sex] || m.neutral;
   }
 
+  /* Distance outside the ideal band, measured in POPULATION standard
+   * deviations — the unit that makes metrics comparable to each other. A value
+   * inside the band scores 100; outside, the score falls on a gaussian whose
+   * width is SPREAD population SDs (1 SD out ≈ 88, 2 SD ≈ 61, 3 SD ≈ 33).
+   *
+   * Two deliberate departures from the old curve:
+   *  - The reference range is treated as the IDEAL band, not as "the normal
+   *    range". Sitting in it is genuinely good, so it scores 100 rather than
+   *    85–100, and how good it is gets decided later by comparing against the
+   *    population rather than by how central you sit in a convention.
+   *  - The two sides of the band can be weighted differently (def.pop.asym).
+   *    Previously a chin slightly ahead of the ideal was punished exactly as
+   *    hard as a recessed one, and a jaw wider than the "ideal" band counted
+   *    as a flaw. That is not how anyone actually reads a face. */
+  const SPREAD = 2.0;
+  /* Fraction of the ideal band's half-width that scores a flat 100.
+   *
+   * This is deliberately small. A wide flat top was the hidden reason the old
+   * engine could not tell a good face from a great one: for most metrics the
+   * published "ideal band" is wide enough to contain the median face, so the
+   * majority of people scored a perfect 100 on the majority of measurements
+   * and there was simply no headroom left to separate the top of the
+   * distribution. Scoring distance from the ideal POINT, with only a small
+   * dead zone around it, restores that resolution. */
+  const CORE_FRAC = 0.25;
+
   function scoreValue(def, value, model, sex) {
     const range = rangeFor(def, model, sex);
-    let d, c, hw;
-    if (def.kind === 'deviation') {
-      c = 0; hw = range[1];
-      d = hw > 0 ? Math.abs(value) / hw : 0;
-    } else {
-      c = (range[0] + range[1]) / 2;
-      hw = (range[1] - range[0]) / 2;
-      d = hw > 0 ? Math.abs(value - c) / hw : 0;
-    }
-    const score = d <= 1 ? 100 - 15 * d * d : Math.max(0, 85 - 28 * (d - 1));
+    const lo = Math.min(range[0], range[1]), hi = Math.max(range[0], range[1]);
+    const c = (lo + hi) / 2, halfWidth = (hi - lo) / 2;
+    const pop = REFS.popFor ? REFS.popFor(def, sex) : null;
+    // Fall back to the old half-width unit only if a metric has no population
+    // block yet, so an un-migrated metric degrades gracefully instead of
+    // silently scoring 100 for everything.
+    const unit = pop ? pop.sd : Math.max(halfWidth, 1e-6);
+
+    const dev = value - c;
+    const raw = Math.max(0, Math.abs(dev) - CORE_FRAC * halfWidth) / unit;
+    const side = value < lo ? 'below' : value > hi ? 'above' : 'in';
+    const devSide = dev < 0 ? 'below' : dev > 0 ? 'above' : 'in';
+
+    const asym = pop && pop.asym;
+    const mult = devSide === 'below' ? (asym ? asym.below : 1) : devSide === 'above' ? (asym ? asym.above : 1) : 1;
+    const d = raw * mult;
+
+    const score = 100 * Math.exp(-0.5 * Math.pow(d / SPREAD, 2));
     let band;
-    if (d <= 1) band = 'Within the selected reference range';
-    else if (d <= 1.5) band = 'Slightly outside the selected range';
-    else if (d <= 2.5) band = 'Moderate measurable deviation';
+    if (side === 'in') band = 'Within the selected reference range';
+    else if (d <= 1) band = 'Just outside the selected range';
+    else if (d <= 2) band = 'Moderate measurable deviation';
     else band = 'Large measurable deviation';
-    return { score: round(score), d: round(d, 2), range: range, center: round(c, 3), band: band };
+    return {
+      score: round(score), d: round(d, 2), rawSd: round(raw, 2), side: side,
+      asymMult: mult, unit: round(unit, 4), popBased: !!pop,
+      range: range, center: round(c, 3), band: band
+    };
   }
 
   /* measured: {metricId: {value, confidence, trace, missing, approx}} */
@@ -61,7 +97,7 @@
       // more often than they are real — a misplaced landmark is the usual
       // cause. Flag them and reduce their weight so one bad point cannot
       // silently zero out a whole category (documented in the calc trace).
-      const suspect = s.d > 3;
+      const suspect = s.d > 4;
       out[id] = {
         id: id, def: def, value: m.value, unit: def.unit,
         score: s.score, deviation: s.d, band: s.band, suspect: suspect,
@@ -76,19 +112,24 @@
 
   function buildCalcText(def, m, s, model, sex) {
     const lines = [];
-    lines.push('Reference model: ' + model + ' / ' + sex + ' → range [' + s.range[0] + ', ' + s.range[1] + '] ' + def.unit);
-    if (def.kind === 'deviation') {
-      lines.push('Deviation-type metric: 0 is ideal, tolerance = ' + s.range[1] + '.');
-      lines.push('d = |' + m.value + '| ÷ ' + s.range[1] + ' = ' + s.d);
+    const pop = REFS.popFor ? REFS.popFor(def, sex) : null;
+    lines.push('Reference model: ' + model + ' / ' + sex + ' → ideal band [' + s.range[0] + ', ' + s.range[1] + '] ' + def.unit);
+    if (pop) lines.push('Population for this measurement: mean ' + pop.mean + ' ' + def.unit + ', SD ' + pop.sd + ' — this is the unit distance is measured in.');
+    if (s.side === 'in') {
+      lines.push('Measured ' + m.value + ' ' + def.unit + ' sits inside the ideal band → distance 0.');
     } else {
-      lines.push('Range centre c = ' + s.center + ', half-width = ' + round((s.range[1] - s.range[0]) / 2, 3));
-      lines.push('d = |' + m.value + ' − ' + s.center + '| ÷ half-width = ' + s.d);
+      const edge = s.side === 'below' ? s.range[0] : s.range[1];
+      lines.push('Measured ' + m.value + ' is ' + s.side + ' the band edge ' + edge + ' by ' + s.rawSd + ' population SD.');
+      if (s.asymMult !== 1) {
+        lines.push('Asymmetric weighting ×' + s.asymMult + ' applied: deviating ' + s.side + ' the ideal on this feature is treated as ' +
+          (s.asymMult > 1 ? 'more' : 'less') + ' consequential than the other direction → effective distance d = ' + s.d + ' SD.');
+      } else {
+        lines.push('d = ' + s.d + ' SD (symmetric — neither direction is favoured on this feature).');
+      }
     }
-    lines.push(s.d <= 1
-      ? 'Score = 100 − 15·d² = ' + s.score
-      : 'Score = max(0, 85 − 28·(d − 1)) = ' + s.score);
+    lines.push('Score = 100 × exp(−½·(d / 2)²) = ' + s.score + '  (in band = 100, 1 SD out ≈ 88, 2 SD ≈ 61, 3 SD ≈ 33)');
     lines.push('Measurement confidence: ' + Math.round(m.confidence * 100) + '%' + (m.approx ? ' (photographic approximation)' : ''));
-    if (s.d > 3) lines.push('SUSPECT: deviation exceeds 3 range-half-widths. Values this extreme usually mean a misplaced landmark, not anatomy — confidence was reduced (×0.6) so this metric cannot dominate its category. Verify the points involved before trusting it.');
+    if (s.d > 4) lines.push('SUSPECT: more than 4 population SD outside the ideal band. Values this extreme are usually a misplaced landmark rather than anatomy — confidence was reduced (×0.6) so this metric cannot dominate. Verify the points involved before trusting it.');
     return lines;
   }
 
@@ -211,10 +252,29 @@
   const API = {
     scoreValue: scoreValue, scoreMetrics: scoreMetrics, scoreCategories: scoreCategories,
     scoreHarmony: scoreHarmony, scorePSL: scorePSL, overallConfidence: overallConfidence,
+    /* The reference model the RATING is always scored against.
+     *
+     * The clinical bands describe normal anatomy: they are centred close to
+     * population means, so under them an ordinary face scores near-perfect and
+     * a strong jaw, a projecting chin or high cheekbones register as
+     * deviations. That is the right frame for "is this within normal
+     * anatomical variation" and exactly the wrong frame for "how attractive is
+     * this", which is what PSL claims to be. Scoring the rating on the clinical
+     * model cost a genuinely good-looking face about two PSL points.
+     *
+     * So the selected reference model now controls the descriptive measurement
+     * table only. The percentile and PSL are always computed against the
+     * community (attractiveness) ideals, and the UI says so. */
+    RATING_MODEL: 'community',
+
     analyse: function (measuredBundle, options) {
       const model = options.refModel || 'clinical';
       const sex = options.sex || 'neutral';
       const metricScores = scoreMetrics(measuredBundle.metrics, model, sex);
+      // Scores re-computed against the attractiveness ideals, for the rating.
+      const ratingScores = model === API.RATING_MODEL
+        ? metricScores
+        : scoreMetrics(measuredBundle.metrics, API.RATING_MODEL, sex);
       const categories = scoreCategories(metricScores);
       const harmony = scoreHarmony(metricScores, categories, measuredBundle.symmetry);
       const psl = {};
@@ -222,6 +282,7 @@
       return {
         refModel: model, sex: sex,
         metricScores: metricScores, categories: categories, harmony: harmony,
+        ratingScores: ratingScores, ratingModel: API.RATING_MODEL,
         symmetry: measuredBundle.symmetry, psl: psl,
         confidence: overallConfidence(options.confidenceInputs || {})
       };

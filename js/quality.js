@@ -5,11 +5,18 @@
 (function (root) {
   'use strict';
 
-  function analyzeImage(img) {
+  /* Accepts an <img> or a <canvas>: once a photo has been auto-framed, the
+   * working image is a canvas, and quality must be judged on what is actually
+   * measured rather than on the discarded original. */
+  function srcW(img) { return img.naturalWidth || img.width; }
+  function srcH(img) { return img.naturalHeight || img.height; }
+
+  function analyzeImage(img, opts) {
+    opts = opts || {};
     const maxSide = 512;
-    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-    const w = Math.max(2, Math.round(img.naturalWidth * k));
-    const h = Math.max(2, Math.round(img.naturalHeight * k));
+    const k = Math.min(1, maxSide / Math.max(srcW(img), srcH(img)));
+    const w = Math.max(2, Math.round(srcW(img) * k));
+    const h = Math.max(2, Math.round(srcH(img) * k));
     const cv = document.createElement('canvas');
     cv.width = w; cv.height = h;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
@@ -45,9 +52,23 @@
 
     const warnings = [];
     let score = 1.0;
-    const minDim = Math.min(img.naturalWidth, img.naturalHeight);
-    if (minDim < 500) { warnings.push('Very low resolution (' + img.naturalWidth + '×' + img.naturalHeight + ') — landmark precision will suffer badly.'); score -= 0.35; }
-    else if (minDim < 900) { warnings.push('Modest resolution (' + img.naturalWidth + '×' + img.naturalHeight + ') — zoom precision is limited; ≥1000px on the short side is recommended.'); score -= 0.12; }
+    const minDim = Math.min(srcW(img), srcH(img));
+    /* What actually limits precision is how many pixels the FACE occupies, not
+     * how many the photo does. Once a photo has been cropped to the face, the
+     * same face detail sits in a much smaller frame, so whole-frame thresholds
+     * would report a resolution problem the crop did not cause. */
+    const lo = opts.faceCrop ? 300 : 500, mid = opts.faceCrop ? 560 : 900;
+    if (minDim < lo) {
+      warnings.push(opts.faceCrop
+        ? 'The face occupies only ' + minDim + 'px — landmark precision will suffer badly. Take the photo closer, or from a higher-resolution camera.'
+        : 'Very low resolution (' + srcW(img) + '×' + srcH(img) + ') — landmark precision will suffer badly.');
+      score -= 0.35;
+    } else if (minDim < mid) {
+      warnings.push(opts.faceCrop
+        ? 'The face occupies ' + minDim + 'px, which limits how precisely points can be placed. Filling more of the frame with your face helps more than any other single thing.'
+        : 'Modest resolution (' + srcW(img) + '×' + srcH(img) + ') — zoom precision is limited; ≥1000px on the short side is recommended.');
+      score -= 0.12;
+    }
     if (lapVar < 25) { warnings.push('Image appears blurry (low edge sharpness). Re-take with better focus/lighting if possible.'); score -= 0.30; }
     else if (lapVar < 60) { warnings.push('Image sharpness is mediocre — edges are soft.'); score -= 0.10; }
     if (mean < 60) { warnings.push('Image is quite dark — shadowed landmarks are hard to place.'); score -= 0.15; }
@@ -57,7 +78,7 @@
     return {
       score: Math.max(0.2, Math.round(score * 100) / 100),
       warnings: warnings,
-      stats: { width: img.naturalWidth, height: img.naturalHeight, brightness: Math.round(mean), contrast: Math.round(contrast), sharpness: Math.round(lapVar) }
+      stats: { width: srcW(img), height: srcH(img), brightness: Math.round(mean), contrast: Math.round(contrast), sharpness: Math.round(lapVar) }
     };
   }
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Facemetric profile and measurement arc</title>
+  <path fill="#171c1d" d="M102 19c-43 8-73 39-82 82-10 48 6 93 40 119 22 17 49 22 72 14 25-9 39-28 43-56 2-11 8-18 18-21 8-2 11-8 6-14 8-3 10-10 5-16 7-5 6-12-2-17-12-7-18-18-16-32 2-20-4-37-17-49-17-15-51-19-83-10Z"/>
+  <path fill="#f7f8f7" d="M118 29c-10 20-16 43-19 69H70c-8 0-14 6-14 14s6 14 14 14h27c-2 29-1 62 3 98 5 2 10 4 16 5-4-39-5-73-2-103h22c12 0 23-7 29-18H116c3-29 10-53 20-74-6-3-12-4-18-5Z"/>
+  <path fill="none" stroke="#25aeb9" stroke-linecap="round" stroke-width="7" d="M151 24c46 16 75 58 75 105s-28 88-71 105"/>
+  <path fill="none" stroke="#25aeb9" stroke-linecap="round" stroke-width="4" d="m157 25-5 13m30 2-8 12m29 10-11 10m26 19-13 5m21 27h-14m12 34-13-4m1 32-12-7m-5 29-11-10m-13 24-7-12"/>
+  <path fill="none" stroke="#25aeb9" stroke-dasharray="7 8" stroke-linecap="round" stroke-width="4" d="M178 126h47"/>
+  <circle cx="226" cy="126" r="8" fill="#ef7250"/>
+</svg>
