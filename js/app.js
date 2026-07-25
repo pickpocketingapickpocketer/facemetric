@@ -1143,7 +1143,7 @@
     };
     const items = issues.map((i) =>
       '<li class="flag ' + i.severity + '"><b>' + htmlText(i.title) + '</b>' +
-      '<span class="flag-pts">' + i.points.map((p) => htmlText(nameOf(p))).join(' · ') + '</span>' +
+      (i.points.length ? '<span class="flag-pts">' + i.points.map((p) => htmlText(nameOf(p))).join(' · ') + '</span>' : '') +
       '<p>' + htmlText(i.detail) + '</p>' +
       (i.metrics.length ? '<p class="dim">Affects: ' + i.metrics
         .map((m) => htmlText(REFS.METRICS[m] ? REFS.METRICS[m].label : EXTRA_AFFECTED[m] || m)).join(', ') + '</p>' : '') +
@@ -1154,8 +1154,9 @@
       : 'Some points are worth a second look';
     return '<section class="flags-panel' + (errs ? ' has-error' : '') + '">' +
       '<h2>' + head + '</h2>' +
-      '<p class="dim">Checked against the orderings every human profile obeys — which point is furthest ' +
-      'forward, what sits above what. Nothing here is about how the face looks; it is about whether the ' +
+      '<p class="dim">Two kinds of check, neither about how the face looks: the orderings every human face ' +
+      'obeys (which point is furthest forward, what sits above what), and the size each feature works out to ' +
+      'in millimetres once the distance between your pupils is used as a ruler. Both ask only whether the ' +
       'measurements describe your face at all. Fix these in the editor and run the analysis again.</p>' +
       (items ? '<ul class="flag-list">' + items + '</ul>' : '') +
       (excluded.length ? '<p class="dim">Left out of the rating entirely because the value was too far ' +
@@ -1181,7 +1182,16 @@
         '</div>';
     }).join('');
     const suspects = pop.parts.filter((p) => p.suspect);
+    const noPop = pop.noPopulation || [];
     return '<section class="res-section"><h2>What moved this result</h2>' +
+      /* A measured metric that the rating could not use is the one failure mode
+       * that leaves no trace in the numbers — it just quietly stops counting.
+       * It has to be visible on the page, not only in the console. */
+      (noPop.length ? '<div class="callout bad"><strong>' + noPop.length + ' measured feature' +
+        (noPop.length > 1 ? 's were' : ' was') + ' left out of the rating.</strong> ' +
+        noPop.map((p) => htmlText(p.label)).join(', ') + ' — no population figures for the selected sex setting, ' +
+        'so the ranking below is missing ' + (noPop.length > 1 ? 'them' : 'it') + ' entirely. This is a gap in the ' +
+        'reference tables, not something about your face; please report it.</div>' : '') +
       '<p class="dim">Each measurement is placed against the population on its own, before any ' +
       'weighting. A percentile near 50 means that feature is unremarkable, not that it is bad. ' +
       'Ranked by how much each one actually shifted the headline.</p>' +
@@ -1761,6 +1771,12 @@
         harmony: R.analysis.harmony, categories: R.analysis.categories,
         metricScores: R.analysis.metricScores, psl: R.analysis.psl, confidence: R.analysis.confidence,
         refModel: R.analysis.refModel, sex: R.analysis.sex,
+        /* The rating is scored against the community ideals regardless of which
+         * reference model is on display, so the export has to carry those
+         * scores too. Without them a re-opened export re-rates itself against
+         * whatever model it was viewed under — which is the ~2 PSL clinical-vs-
+         * community gap silently reappearing in every saved file. */
+        ratingScores: R.analysis.ratingScores, ratingModel: R.analysis.ratingModel,
         rating: INSIGHTS.scoreRating(R.analysis, S.softFactors || {}),
         decile: INSIGHTS.scoreRating(R.analysis, S.softFactors || {}),
         faceShape: INSIGHTS.classifyFaceShape(R.bundle.front && R.bundle.front.faceShape)

@@ -544,22 +544,35 @@
    * (a very positive canthal tilt, a jaw wider than the "ideal" band, a chin
    * slightly ahead of the meridian) was penalised exactly as hard as the
    * recessed, weak version of the same feature.
+   *
+   * EVERY metric in IMPORTANCE needs figures for male, female AND neutral.
+   * popFor() returns null when a sex is missing, and rating.js used to drop
+   * those metrics silently — so with the default `sex: neutral`, the four
+   * dimorphic entries below (fWHR, canthal tilt, jaw width, nasolabial) were
+   * simply absent from the rating. That is 2 of the 8 importance-3 metrics and
+   * the two features the community weights most heavily ("jaw is law", "hunter
+   * eyes"), so a face whose strength IS its jaw and eye tilt was rated on
+   * everything except its strengths: measured cost on the reported case
+   * (Hernán Drago, front-only) was 0.8 PSL. The neutral figures are the pooled
+   * two-sex distribution: mean = the average of the two, sd = the within-sex sd
+   * widened by the between-sex split, √(sd² + ((m−f)/2)²). A test now fails if
+   * any metric with an IMPORTANCE weight lacks figures for any sex.
    */
   const POP = {
     /* front */
     thirdsDeviation: { mean: 3.4, sd: 1.7 },
     lowerThirdRatio: { mean: 0.335, sd: 0.028 },
     chinHeightRatio: { mean: 0.665, sd: 0.028 },
-    fwhr:            { male: { mean: 1.90, sd: 0.13 }, female: { mean: 1.84, sd: 0.13 }, asym: { below: 1.2, above: 0.9 } },
+    fwhr:            { male: { mean: 1.90, sd: 0.13 }, female: { mean: 1.84, sd: 0.13 }, neutral: { mean: 1.87, sd: 0.133 }, asym: { below: 1.2, above: 0.9 } },
     fifthsDeviation: { mean: 2.6, sd: 1.3 },
     eyeSpacing:      { mean: 1.00, sd: 0.09 },
     esr:             { mean: 0.455, sd: 0.022 },
-    canthalTilt:     { male: { mean: 3.6, sd: 2.6 }, female: { mean: 4.6, sd: 2.6 }, asym: { below: 1.35, above: 0.75 } },
+    canthalTilt:     { male: { mean: 3.6, sd: 2.6 }, female: { mean: 4.6, sd: 2.6 }, neutral: { mean: 4.1, sd: 2.65 }, asym: { below: 1.35, above: 0.75 } },
     eyeAspect:       { mean: 0.315, sd: 0.040, asym: { below: 0.85, above: 1.2 } },
     midfaceRatio:    { mean: 1.02, sd: 0.070, asym: { below: 0.85, above: 1.35 } },
     noseIcd:         { mean: 1.03, sd: 0.115, asym: { below: 0.85, above: 1.25 } },
     mouthNose:       { mean: 1.50, sd: 0.130 },
-    jawZygRatio:     { male: { mean: 0.790, sd: 0.055 }, female: { mean: 0.760, sd: 0.055 }, asym: { below: 1.3, above: 0.7 } },
+    jawZygRatio:     { male: { mean: 0.790, sd: 0.055 }, female: { mean: 0.760, sd: 0.055 }, neutral: { mean: 0.775, sd: 0.057 }, asym: { below: 1.3, above: 0.7 } },
     philtrumRatio:   { mean: 0.205, sd: 0.028, asym: { below: 0.8, above: 1.3 } },
     lipRatio:        { mean: 0.66, sd: 0.130 },
     browEye:         { mean: 0.33, sd: 0.070 },
@@ -568,7 +581,7 @@
     pThirdsDeviation: { mean: 3.6, sd: 1.8 },
     convexity:        { mean: 168, sd: 5.5, asym: { below: 1.3, above: 0.9 } },
     nasofrontal:      { mean: 134, sd: 9 },
-    nasolabial:       { male: { mean: 104, sd: 9 }, female: { mean: 108, sd: 9 } },
+    nasolabial:       { male: { mean: 104, sd: 9 }, female: { mean: 108, sd: 9 }, neutral: { mean: 106, sd: 9.2 } },
     nasomental:       { mean: 128, sd: 6 },
     elineUpper:       { mean: -5.5, sd: 4.0, asym: { below: 0.9, above: 1.25 } },
     elineLower:       { mean: -2.5, sd: 3.5, asym: { below: 0.9, above: 1.25 } },

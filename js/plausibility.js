@@ -201,10 +201,24 @@
       if (eyeW > 0) {
         const ratio = icd / eyeW;
         if (ratio > 1.18 || ratio < 0.85) {
+          /* Say which of the two is off. The ratio alone cannot distinguish
+           * "wide-set eyes" from "eyes measured too narrow", but the pupils
+           * give an absolute ruler that can — and it turns a vague warning into
+           * an instruction. */
+          let evidence = '';
+          if (P.f_pupil_L && P.f_pupil_R) {
+            const ipd = Math.hypot(P.f_pupil_L.x - P.f_pupil_R.x, P.f_pupil_L.y - P.f_pupil_R.y);
+            if (ipd > 0) {
+              evidence = ' Against the ' + IPD_MM + ' mm the pupil distance implies, each eye measures ' +
+                r1(eyeW / ipd * IPD_MM) + ' mm wide (adults 30–32) and the gap between them ' +
+                r1(icd / ipd * IPD_MM) + ' mm (adults 31–34), so it is the ' +
+                (Math.abs(eyeW / ipd * IPD_MM - 31) > Math.abs(icd / ipd * IPD_MM - 32.5) ? 'eye width that is off, not the gap' : 'gap that is off, not the eye width') + '.';
+            }
+          }
           out.push(issue('warn', ['f_endo_L', 'f_endo_R', 'f_exo_L', 'f_exo_R'],
             ratio > 1.18 ? 'The eyes measure unusually far apart' : 'The eyes measure unusually close together',
-            'The gap between the inner corners is ' + r1(ratio) + '× the average eye width, where the canon and the population both sit near 1.0. ' +
-            'Check all four corners are on the true canthi — the sharp junction where the lids meet, which is slightly further out than the ' +
+            'The gap between the inner corners is ' + r1(ratio) + '× the average eye width, where the canon and the population both sit near 1.0.' + evidence +
+            ' Check all four corners are on the true canthi — the sharp junction where the lids meet, which is slightly further out than the ' +
             'visible pink of the eye. Corners placed inside the opening shorten each eye and widen the gap at the same time.',
             ['eyeSpacing', 'esr', 'noseIcd', 'canthalTilt']));
         }
@@ -220,6 +234,89 @@
           'Two midline points are in the wrong vertical order',
           '“' + b.replace('f_', '') + '” should sit below “' + a.replace('f_', '') + '” on the face, but it was placed above it.', []));
       }
+    }
+    return out.concat(checkFrontScale(P));
+  }
+
+  /* --------------------------- absolute scale ---------------------------
+   * Every check above is an ordering, so all of them pass as long as the points
+   * are in the right sequence — even when a feature is measured at half its
+   * real size. That is the gap the reported Hernán Drago run fell through: the
+   * orderings were all fine, and the ratings sank on four measurements that mm
+   * conversion shows were simply mis-placed points.
+   *
+   *   eye fissure 26.7 mm (adult norm 30–32)  → auto-seeded canthi left inside
+   *                                              the opening; eyeSpacing 1.24
+   *   upper vermilion 3.1 mm (norm 7–9)       → labiale superius clicked at the
+   *                                              lip line; lipRatio 0.34
+   *   lower third 65.6 mm (norm 70–75)        → philtrumRatio inflated to 0.26
+   *   bigonial 126 mm (norm 100–110)          → gonion points on the masseter
+   *
+   * The interpupillary distance makes this checkable without asking the user
+   * for anything: adult IPD is 63 mm ± 4 with remarkably little variation, so
+   * it is the ruler already in every photo. Distances are converted through it
+   * and compared with Farkas adult ranges, widened generously (these are warns,
+   * and real faces do sit outside anthropometric norms) so that only placement
+   * mistakes of the size seen above trip them.
+   *
+   * Because everything is scaled BY the IPD, this cannot detect an error in the
+   * pupils themselves and cannot flag a face that is uniformly small or large —
+   * both correct: those are the cases where the ratios are still right. */
+  const IPD_MM = 63;
+  /* [label, from, to, loMm, hiMm, whatToCheck, metrics] — ranges are Farkas
+   * adult means ±≈3 SD, so anatomy alone will not trip them.
+   *
+   * Eye width is the one deliberately tighter bound (27 mm ≈ −2.6 SD rather
+   * than −3). It is not fitted to a case: the auto-detected canthi land inside
+   * the true corners far more often than a real fissure comes in under 27 mm,
+   * so below that the misplacement is simply the likelier explanation — and
+   * these are warnings whose job is to say "check this first", not verdicts. */
+  const SCALE_CHECKS = [
+    ['Left eye width', 'f_exo_L', 'f_endo_L', 27, 36, 'Both corners belong on the true canthi — the sharp junction where the upper and lower lids meet, which is a little further out than the visible pink. Auto-detected corners often sit inside the opening.', ['eyeSpacing', 'esr', 'eyeAspect', 'canthalTilt', 'fifthsDeviation']],
+    ['Right eye width', 'f_exo_R', 'f_endo_R', 27, 36, 'Both corners belong on the true canthi — the sharp junction where the upper and lower lids meet, which is a little further out than the visible pink. Auto-detected corners often sit inside the opening.', ['eyeSpacing', 'esr', 'eyeAspect', 'canthalTilt', 'fifthsDeviation']],
+    ['Intercanthal distance', 'f_endo_L', 'f_endo_R', 25, 42, 'The inner corners sit at the tear-duct junction, not on the pink of the caruncle.', ['eyeSpacing', 'noseIcd', 'fifthsDeviation']],
+    ['Nose width', 'f_alare_L', 'f_alare_R', 27, 46, 'The alare points mark the widest point of each nostril wing, not the shadow beside it.', ['noseIcd', 'mouthNose']],
+    ['Mouth width', 'f_cheilion_L', 'f_cheilion_R', 40, 63, 'The mouth corners are where the upper and lower lip lines meet, with a relaxed, closed mouth.', ['mouthNose']],
+    ['Upper vermilion height', 'f_ls', 'f_stomion', 4.5, 14, 'Labiale superius is the top edge of the red of the upper lip (the Cupid’s bow peak line), NOT the lip line where the lips meet — that is stomion, the next point down.', ['lipRatio', 'philtrumRatio', 'lowerThirdRatio', 'midfaceRatio', 'fwhr']],
+    ['Lower vermilion height', 'f_stomion', 'f_li', 5.5, 16, 'Labiale inferius is the bottom edge of the red of the lower lip, above the crease.', ['lipRatio']],
+    ['Philtrum length', 'f_subnasale', 'f_ls', 10, 26, 'Subnasale is where the columella meets the upper lip on the midline; labiale superius is the top of the red of the lip.', ['philtrumRatio']],
+    ['Lower face height', 'f_subnasale', 'f_menton', 55, 88, 'Menton is the lowest point of the chin on the midline, on the bone outline rather than in the shadow under it.', ['philtrumRatio', 'lowerThirdRatio', 'chinHeightRatio']],
+    ['Bizygomatic width', 'f_zygion_L', 'f_zygion_R', 118, 160, 'The zygion points sit on the face outline at the widest cheekbone level, not on the highlight of the cheekbone.', ['esr', 'fwhr', 'jawZygRatio', 'fifthsDeviation']],
+    ['Bigonial width', 'f_gonion_L', 'f_gonion_R', 85, 125, 'Gonion is the corner of the jaw where the vertical ramus turns into the horizontal jawline — usually just below and in front of the earlobe, and it is easy to place too far out on the masseter or too far down the jawline.', ['jawZygRatio']]
+  ];
+
+  function checkFrontScale(P) {
+    const out = [];
+    if (!P || !P.f_pupil_L || !P.f_pupil_R) return out;
+    const d = function (a, b) { return Math.hypot(P[a].x - P[b].x, P[a].y - P[b].y); };
+    const ipd = d('f_pupil_L', 'f_pupil_R');
+    if (!(ipd > 0)) return out;
+    const mm = function (px) { return px / ipd * IPD_MM; };
+
+    SCALE_CHECKS.forEach(function (c) {
+      const a = c[1], b = c[2];
+      if (!P[a] || !P[b]) return;
+      const v = mm(d(a, b));
+      if (v >= c[3] && v <= c[4]) return;
+      const low = v < c[3];
+      out.push(issue('warn', [a, b],
+        c[0] + ' measures ' + (low ? 'too small' : 'too large') + ' for the face',
+        c[0] + ' works out to ' + r1(v) + ' mm against the ' + IPD_MM + ' mm the distance between the pupils implies, ' +
+        'where adults sit between ' + c[3] + ' and ' + c[4] + ' mm. ' +
+        (low ? 'That is small enough that the two points are probably too close together. ' : 'That is large enough that the two points are probably too far apart. ') +
+        c[5], c[6]));
+    });
+
+    /* Same idea, one level up: if several distances are off in the same
+     * direction the photo scale is fine and the placement habit is the
+     * problem, which is worth saying once rather than eleven times. */
+    if (out.length >= 3) {
+      out.unshift(issue('warn', [],
+        out.length + ' features measure the wrong size for this face',
+        'Judged against the ' + IPD_MM + ' mm between the pupils, ' + out.length + ' separate distances come out outside the adult range. ' +
+        'One is usually a single slip; this many points at a systematic placement habit — most often clicking just inside the edge of ' +
+        'each feature, or accepting auto-detected points without nudging them onto the true corners. Every ratio built on them is ' +
+        'wrong in the same direction, so the rating below is measuring the placement, not the face.', []));
     }
     return out;
   }
@@ -237,7 +334,7 @@
     };
   }
 
-  const API = { check: check, checkFront: checkFront, checkProfile: checkProfile };
+  const API = { check: check, checkFront: checkFront, checkFrontScale: checkFrontScale, checkProfile: checkProfile };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.FM_PLAUSIBILITY = API;
 })(typeof window !== 'undefined' ? window : globalThis);

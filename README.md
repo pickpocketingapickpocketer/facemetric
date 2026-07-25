@@ -191,6 +191,45 @@ what sits above what, which widths must exceed which — and reports failures **
 headline, naming the point to move and the measurements it breaks. Nothing there is a beauty
 standard: if a check fails, a point is in the wrong place.
 
+### Absolute scale, not just ordering
+
+Ordering checks all pass while a feature is measured at half its real size, and that gap is how a
+reported run lost about a full PSL point to misplaced landmarks with only one vague warning. The
+**interpupillary distance is a 63 mm ruler present in every photo** (adult IPD varies remarkably
+little), so every distance can be converted to millimetres and compared with Farkas adult ranges.
+On the reported run that turns a shrug into instructions:
+
+| measured | implied mm | adult range | what it actually was |
+|---|---|---|---|
+| eye fissure | 26.7 | 30–32 | auto-seeded canthi left inside the opening → `eyeSpacing` 1.24 |
+| upper vermilion | 3.1 | 7–9 | labiale superius clicked at the lip line → `lipRatio` 0.34 |
+| bigonial width | 126 | 100–110 | gonion points out on the masseter |
+
+Because everything is scaled *by* the IPD, the checks are immune to photo zoom and cannot flag a
+face for simply being large or small — the cases where the ratios are still right. They are
+warnings, not verdicts: they say "check this before believing the number".
+
+### Population coverage
+
+`REFS.POP` needs figures for male, female **and** neutral. `popFor()` returns null for a missing
+sex, and the rating used to drop those metrics without a word — so with the default `sex: neutral`,
+fWHR, canthal tilt, jaw width and nasolabial were absent from every rating, including two of the
+eight importance-3 metrics and the two features the community weights hardest. A face whose
+strength *was* its jaw and eye tilt got rated on everything except its strengths (measured cost on
+the reported case: 0.8 PSL). The neutral figures are now the pooled two-sex distribution,
+`mean = (m+f)/2`, `sd = √(sd² + ((m−f)/2)²)`; a test fails if any metric with an importance weight
+lacks figures for any sex, and `rating.population.noPopulation` reports anything unratable on the
+page instead of in silence.
+
+### Per-metric percentiles are ranks, not z-scores
+
+A metric's score is a folded distance from the ideal capped at 100, so its distribution piles
+against that ceiling. Reading `normCdf(z)` of it displayed an eye-spacing measurement 2.7
+population SD from the mean as the **0th percentile** — a 1-in-20,000 claim for something nearer
+1-in-100, on a panel whose whole job is to be checkable. The breakdown now reports the share of the
+population the score actually beats, integrated on the same grid the statistics come from, with
+mid-rank treatment for the mass pinned at 100.
+
 ## A formula bug worth recording
 
 `noseProjection` computed a "modified Goode ratio" as the tip's perpendicular offset from the

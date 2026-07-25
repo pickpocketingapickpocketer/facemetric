@@ -151,9 +151,36 @@
      * is allowed to matter in either direction — see softFloor. */
     const uMax = (failoShape((100 - mean) / sd) - uMean) / uSd;
 
-    const out = { mean: mean, sd: sd, uMean: uMean, uSd: uSd, uMax: uMax, pop: pop };
+    /* Weighted score CDF, for reporting an honest per-metric percentile — see
+     * scorePercentile. Kept sorted so the lookup is a scan over 241 points. */
+    const cdf = samples.slice().sort(function (a, b) { return a.s - b.s; });
+
+    const out = { mean: mean, sd: sd, uMean: uMean, uSd: uSd, uMax: uMax, pop: pop, cdf: cdf, cdfW: wSum };
     statCache[key] = out;
     return out;
+  }
+
+  /* Where a score actually falls in the population, as a percentile.
+   *
+   * NOT normCdf(z): a metric's score is a folded distance from the ideal capped
+   * at 100, so its distribution piles up against the ceiling and has a long
+   * lower tail. Standardising it gives numbers that are fine for ranking but
+   * meaningless as probabilities — an eye-spacing measurement 2.7 population SD
+   * from the mean came out as z −4.09, which the breakdown panel then displayed
+   * as "0th percentile", i.e. rarer than 1 in 20,000. That is the kind of claim
+   * that makes the whole page unbelievable, and it was wrong: the honest figure
+   * is the share of the population this score actually beats, which the same
+   * integration grid already knows. Ties (everyone pinned at 100) get mid-rank
+   * treatment, so a perfect score reads as the middle of the top group rather
+   * than as the 100th percentile. */
+  function scorePercentile(stats, score, z) {
+    if (!stats || !stats.cdf) return clamp(normCdf(z) * 100, 0.1, 99.9);
+    let below = 0, equal = 0;
+    for (const p of stats.cdf) {
+      if (p.s < score - 1e-9) below += p.w;
+      else if (p.s <= score + 1e-9) equal += p.w;
+    }
+    return clamp(100 * (below + 0.5 * equal) / stats.cdfW, 0.1, 99.9);
   }
 
   /* Same treatment for symmetry, which is scored by its own formula. */
@@ -213,7 +240,7 @@
    * symmetry block. Returns null only if nothing at all could be measured. */
   function ratePopulation(metricScores, symmetry, model, sex) {
     const C = REFS.CALIBRATION;
-    const parts = [], excluded = [];
+    const parts = [], excluded = [], noPopulation = [];
     let wSum = 0, w2Sum = 0, wuSum = 0;
 
     function addPart(id, label, score, confidence, importance, stats, z, u, suspect) {
@@ -235,7 +262,7 @@
         z: round(z, 2), uRaw: round(u, 2), u: round(limited, 2),
         uMax: round(stats.uMax, 2), damped: limited - u > 0.05, suspect: false,
         popMean: round(stats.mean), popSd: round(stats.sd, 1),
-        percentile: round(normCdf(z) * 100)
+        percentile: round(scorePercentile(stats, score, z))
       });
     }
 
@@ -245,7 +272,17 @@
       const imp = REFS.IMPORTANCE[id];
       if (!imp) continue;
       const mz = metricZ(id, m.score, model, sex);
-      if (!mz) continue;
+      /* A measured, importance-carrying metric with no population figures for
+       * this sex used to be dropped here without a word. That is how the four
+       * dimorphic metrics (fWHR, canthal tilt, jaw width, nasolabial) vanished
+       * from every `sex: neutral` rating — including two of the eight decisive
+       * ones — so a face was rated on its remaining features and nobody could
+       * see why. REFS.POP now covers all three sexes; this list exists so the
+       * same gap can never again be invisible. */
+      if (!mz) {
+        noPopulation.push({ id: id, label: m.def ? m.def.label : id, importance: imp, score: round(m.score) });
+        continue;
+      }
       addPart(id, m.def ? m.def.label : id, m.score, m.confidence, imp, mz.stats, mz.z, mz.u, m.suspect);
     }
     if (symmetry && symmetry.available && REFS.IMPORTANCE.symmetry) {
@@ -293,6 +330,7 @@
       pslRaw: psl,
       effectiveMetrics: parts.length,
       excluded: excluded,
+      noPopulation: noPopulation,
       damped: parts.filter(function (p) { return p.damped; })
         .map(function (p) { return { id: p.id, label: p.label, z: p.z, uRaw: p.uRaw, u: p.u }; }),
       independence: round(1 / herfindahl, 1),
@@ -328,7 +366,7 @@
 
   const API = {
     normCdf: normCdf, normInv: normInv, failoShape: failoShape,
-    metricStats: metricStats, metricZ: metricZ, calibrateZ: calibrateZ,
+    metricStats: metricStats, metricZ: metricZ, calibrateZ: calibrateZ, scorePercentile: scorePercentile,
     ratePopulation: ratePopulation, percentileText: percentileText,
     _clearCache: function () { for (const k in statCache) delete statCache[k]; }
   };

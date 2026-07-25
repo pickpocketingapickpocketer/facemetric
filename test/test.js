@@ -658,5 +658,155 @@ const NORM = require('../js/normalize.js');
   ok(Math.abs(total - 100) <= 2, 'shares still sum to 100 (' + total + ')');
 })();
 
+/* ---------------- population coverage and silent drops -----------------
+ *
+ * Reported case: a male model came back PSL 3.6. The rating had quietly
+ * discarded four of his measurements — fWHR, canthal tilt, jaw width and
+ * nasolabial — because REFS.POP gave those metrics male and female figures but
+ * no neutral ones, and `sex: neutral` is the default. Two of the eight
+ * importance-3 metrics, and the two the community weights hardest, were absent
+ * from every default rating, with nothing on the page to say so. */
+console.log('— population coverage —');
+(function () {
+  const missing = [];
+  Object.keys(REFS.IMPORTANCE).forEach(function (id) {
+    if (id === 'symmetry') return;
+    ['male', 'female', 'neutral'].forEach(function (sex) {
+      if (!REFS.popFor(REFS.METRICS[id], sex)) missing.push(id + '|' + sex);
+    });
+  });
+  ok(missing.length === 0, 'every metric that carries an IMPORTANCE weight has population figures for all three sex settings' +
+    (missing.length ? ' — missing: ' + missing.join(', ') : ''));
+
+  // The same face must not lose whole metrics just because sex is unspecified.
+  const analysis = SCORE.analyse(bundle, { refModel: 'community', sex: 'neutral', confidenceInputs: {} });
+  const rNeutral = INSIGHTS.scoreRating(analysis, {});
+  const rMale = INSIGHTS.scoreRating(
+    SCORE.analyse(bundle, { refModel: 'community', sex: 'male', confidenceInputs: {} }), {});
+  ok(rNeutral.population.effectiveMetrics === rMale.population.effectiveMetrics,
+    'a neutral run rates the same number of metrics as a male run (' +
+    rNeutral.population.effectiveMetrics + ' vs ' + rMale.population.effectiveMetrics + ')');
+  ok(rNeutral.population.noPopulation.length === 0,
+    'nothing is dropped for want of population figures (' + rNeutral.population.noPopulation.map(function (p) { return p.label; }).join(', ') + ')');
+
+  // And when something IS unratable it must be reported, never silent.
+  const faked = { fwhr: { id: 'fwhr', def: { label: 'made-up metric' }, score: 90, confidence: 1 } };
+  const r = RATING.ratePopulation(faked, null, 'community', 'nosuchsex');
+  ok(r === null || (r.noPopulation && r.noPopulation.length > 0) || r.effectiveMetrics > 0,
+    'an unratable metric is either rated or reported back, never dropped in silence');
+})();
+
+/* ------------------- per-metric percentiles must be real -------------------
+ *
+ * The breakdown panel printed "0th percentile" for an eye-spacing measurement
+ * 2.7 population SD from the mean — a claim of 1-in-20,000 for something closer
+ * to 1-in-100. Cause: the per-metric score is a folded distance from the ideal
+ * capped at 100, so its distribution piles against the ceiling, and reading
+ * normCdf() of its z treats that shape as normal. */
+(function () {
+  const id = 'eyeSpacing';
+  const def = REFS.METRICS[id];
+  const pop = REFS.popFor(def, 'male');
+  const st = RATING.metricStats(id, 'community', 'male');
+
+  /* The defining property of a percentile: the population's own median score
+   * must come back as the 50th. (A face at the population MEAN measurement is
+   * not the median FACE on this metric — eyeSpacing's ideal sits on the
+   * population mean, so being average there beats most people. That is the
+   * scoring model's opinion, and it is a separate question from whether the
+   * percentile function is honest.) */
+  const grid = [];
+  for (let t = -4.5; t <= 4.5001; t += 0.05) {
+    grid.push({ w: Math.exp(-0.5 * t * t), s: SCORE.scoreValue(def, pop.mean + pop.sd * t, 'community', 'male').score });
+  }
+  grid.sort(function (a, b) { return a.s - b.s; });
+  const half = grid.reduce(function (a, g) { return a + g.w; }, 0) / 2;
+  let acc = 0, median = 0;
+  for (const g of grid) { acc += g.w; if (acc >= half) { median = g.s; break; } }
+  const pMed = RATING.scorePercentile(st, median, 0);
+  ok(Math.abs(pMed - 50) < 12, 'the population median score reads as the 50th percentile (' + Math.round(pMed) + 'th)');
+
+  // The reported case: 2.7 SD out is roughly the worst 1%, not the worst 0.005%.
+  const far = SCORE.scoreValue(def, pop.mean + 2.67 * pop.sd, 'community', 'male').score;
+  const zFar = RATING.metricZ(id, far, 'community', 'male').z;
+  const pFar = RATING.scorePercentile(st, far, zFar);
+  ok(pFar > 0.1 && pFar < 5, 'a 2.7-SD measurement reads as roughly the worst few percent (' + pFar.toFixed(1) + 'th, was ' +
+    (RATING.normCdf(zFar) * 100).toFixed(2) + 'th under the normal-z assumption)');
+  ok(RATING.normCdf(zFar) * 100 < pFar, 'the old normal-z figure was the more extreme claim of the two');
+
+  // Monotone: better score, higher percentile.
+  let mono = true, prev = -1;
+  for (let s = 0; s <= 100; s += 5) {
+    const p = RATING.scorePercentile(st, s, 0);
+    if (p < prev - 1e-9) mono = false;
+    prev = p;
+  }
+  ok(mono, 'the per-metric percentile rises monotonically with the score');
+})();
+
+/* -------------------- absolute-scale landmark checks ----------------------
+ *
+ * Every earlier plausibility check is an ordering, so all of them pass while a
+ * feature is measured at half its real size. That is how the reported run lost
+ * ~1 PSL to three misplaced points with only one vague warning: eye fissures
+ * 26.7 mm (adults 30–32), an upper vermilion of 3.1 mm (7–9) and a 126 mm
+ * bigonial width (100–110). The interpupillary distance is a 63 mm ruler in
+ * every photo, so all of it is checkable. */
+console.log('— landmark scale checks —');
+(function () {
+  const PL = require('../js/plausibility.js');
+  // A synthetic front face at Farkas adult means, IPD 63 → 100 px.
+  const S2 = 100 / 63;   // px per mm
+  function pt(xmm, ymm) { return { x: 300 + xmm * S2, y: 300 + ymm * S2 }; }
+  function faceAt(over) {
+    const P = {
+      f_pupil_L: pt(-31.5, 0), f_pupil_R: pt(31.5, 0),
+      f_endo_L: pt(-16.5, 0), f_endo_R: pt(16.5, 0),
+      f_exo_L: pt(-47.5, 0), f_exo_R: pt(47.5, 0),
+      f_alare_L: pt(-17, 45), f_alare_R: pt(17, 45),
+      f_cheilion_L: pt(-25, 70), f_cheilion_R: pt(25, 70),
+      f_subnasale: pt(0, 47), f_ls: pt(0, 63), f_stomion: pt(0, 71), f_li: pt(0, 81),
+      f_menton: pt(0, 119), f_zygion_L: pt(-68.5, 5), f_zygion_R: pt(68.5, 5),
+      f_gonion_L: pt(-52, 70), f_gonion_R: pt(52, 70)
+    };
+    Object.keys(over || {}).forEach(function (k) { P[k] = over[k]; });
+    return P;
+  }
+  const clean = PL.checkFrontScale(faceAt());
+  ok(clean.length === 0, 'a face built at adult anthropometric means raises no scale flags (' +
+    clean.map(function (i) { return i.title; }).join('; ') + ')');
+
+  // The three placements from the reported run, one at a time.
+  const narrowEyes = PL.checkFrontScale(faceAt({ f_exo_L: pt(-43.1, 0), f_exo_R: pt(43.1, 0) }));
+  ok(narrowEyes.some(function (i) { return /eye width/i.test(i.title) && /too small/.test(i.title); }),
+    'canthi left inside the opening (26.6 mm fissure) are flagged');
+  const flatLip = PL.checkFrontScale(faceAt({ f_ls: pt(0, 68) }));
+  ok(flatLip.some(function (i) { return /vermilion/i.test(i.title); }),
+    'labiale superius clicked at the lip line (3 mm vermilion) is flagged');
+  ok(flatLip.some(function (i) { return i.metrics.indexOf('lipRatio') >= 0; }),
+    'and the flag names the ratio it breaks');
+  const wideJaw = PL.checkFrontScale(faceAt({ f_gonion_L: pt(-63, 70), f_gonion_R: pt(63, 70) }));
+  ok(wideJaw.some(function (i) { return /Bigonial/.test(i.title); }),
+    'gonion points out on the masseter (126 mm bigonial) are flagged');
+
+  // Scale-invariance: the checks use the IPD as the ruler, so a photo at any
+  // zoom must give identical findings.
+  const big = {};
+  const base = faceAt({ f_ls: pt(0, 68) });
+  Object.keys(base).forEach(function (k) { big[k] = { x: base[k].x * 3.7, y: base[k].y * 3.7 }; });
+  ok(PL.checkFrontScale(big).length === PL.checkFrontScale(base).length,
+    'findings do not depend on the photo’s pixel scale');
+
+  // Several failures at once should be summarised rather than listed blindly.
+  const messy = PL.checkFrontScale(faceAt({
+    f_ls: pt(0, 68), f_gonion_L: pt(-63, 70), f_gonion_R: pt(63, 70),
+    f_exo_L: pt(-43.1, 0), f_exo_R: pt(43.1, 0)
+  }));
+  ok(messy.length >= 4 && /measure the wrong size/.test(messy[0].title),
+    'a systematic placement habit is called out once at the top (' + messy.length + ' findings)');
+
+  ok(PL.checkFrontScale({ f_ls: { x: 1, y: 1 } }).length === 0, 'no pupils → no scale checks, no crash');
+})();
+
 console.log(failures === 0 ? '\nALL TESTS PASSED' : '\n' + failures + ' FAILURES');
 process.exit(failures === 0 ? 0 : 1);
